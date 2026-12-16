@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "source": "synthetic",
+  "capturedAt": "2026-01-01T10:00:00.000Z",
+  "collectorMs": 1100,
+  "metrics": {
+    "cpuPercent": 88,
+    "gpuEnginePeakPercent": 25,
+    "ramTotalMiB": 16384,
+    "ramUsedMiB": 14500,
+    "diskBusyPercent": 60,
+    "networkPeakRxBytesSec": 124000,
+    "networkPeakTxBytesSec": 17000,
+    "thermalZoneMaxC": null,
+    "processCount": 150,
+    "startupCount": 7,
+    "tcpEstablished": 20,
+    "tcpNonLoopback": 18,
+    "tcpWildcardListeners": 2,
+    "devWorkingMiB": 6400,
+    "lastHotfixDays": 12,
+    "rebootPending": null,
+    "backupEventDays": null,
+    "defenderRealTime": true,
+    "defenderActiveThreats": 0
+  },
+  "processes": [
+    {
+      "name": "node",
+      "pid": 42,
+      "workingMiB": 700
+    }
+  ],
+  "startup": [
+    {
+      "name": "Example application"
+    }
+  ],
+  "drives": [
+    {
+      "drive": "C:",
+      "totalGiB": 200,
+      "freeGiB": 15
+    }
+  ],
+  "physical": [
+    {
+      "index": 1,
+      "media": "SSD",
+      "health": "healthy",
+      "wearPercent": 10,
+      "temperatureC": 42
+    }
+  ]
+}
