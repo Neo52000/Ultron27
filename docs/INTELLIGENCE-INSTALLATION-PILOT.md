@@ -21,7 +21,7 @@ $cli = Join-Path $parent 'ULTRON27-Intelligence-Core\cli.cjs'
 node $cli --help
 ```
 
-Installation : liste fixe de huit modules locaux ; copie exclusive, manifeste des hachages, vérification immédiate. En cas d'échec partiel, inspecter le dossier ; aucun nettoyage récursif automatique. Les scripts ne créent pas le parent.
+Installation : liste fixe de onze modules locaux (lot 6) ; copie exclusive, manifeste des hachages, vérification immédiate. En cas d'échec partiel, inspecter le dossier ; aucun nettoyage récursif automatique. Les scripts ne créent pas le parent.
 
 Audit d'un projet local déjà autorisé, par exemple :
 ```powershell
@@ -52,8 +52,10 @@ Depuis exactement la même révision source du pilote :
 node .\intelligence\install-pilot.cjs status "$parent"
 node .\intelligence\install-pilot.cjs uninstall "$parent" --confirm
 ```
-Le programme ne retire que les huit modules et leur manifeste si **tous** correspondent aux fichiers de confiance de cette révision et qu'aucun contenu supplémentaire n'existe. Refus en cas de lien, dossier étranger, fichier modifié, manquant ou ajouté. Pas de suppression de mémoire, de fichier de projet ou d'autre dossier. Sauvegarder manuellement les données propres à l'utilisateur si nécessaire. Pour mettre à jour : vérifier, désinstaller avec la version d'origine, installer une nouvelle version revue. Ne pas écraser une ancienne version. Une opération interrompue peut laisser un état partiel ; ne pas relancer une suppression de force.
+Le programme ne retire que les onze modules de ce lot et leur manifeste si **tous** correspondent aux fichiers de confiance de cette révision et qu'aucun contenu supplémentaire n'existe. Refus en cas de lien, dossier étranger, fichier modifié, manquant ou ajouté. Pas de suppression de mémoire, de fichier de projet ou d'autre dossier. Sauvegarder manuellement les données propres à l'utilisateur si nécessaire. Pour mettre à jour : vérifier, désinstaller avec la version d'origine, installer une nouvelle version revue. Ne pas écraser une ancienne version. Une opération interrompue peut laisser un état partiel ; ne pas relancer une suppression de force.
 
 ## Validation
 
 Node 24.24.0 sous Linux : 55 tests réussis, 0 échec, 1 ignoré (contrôle spécifique Windows). Essais sur dossiers temporaires. Windows 10/11, ACL, exécution réelle de Claude/Codex et intégration Tauri restent non validés. Aucune campagne réelle de consommation de tokens ni de qualité n'a été exécutée.
+
+Mise à jour lot 6 : le programme inclut le banc d'essai hors ligne et l'audit de métadonnées npm. Si une ancienne installation du lot 5 existe, utiliser sa révision source originale pour la désinstaller avant d'installer ce lot. Résultats et protocole : docs/INTELLIGENCE-BENCHMARK-KIT.md. Tests cumulés Linux : 66 réussis, 0 échec, 1 ignoré (Windows).
