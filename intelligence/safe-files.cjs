@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 function rootPath(root){
-  if(typeof root!=='string'||!path.isAbsolute(root))throw Error('Explicit absolute trusted root required');
+  if(typeof root!=='string'||!path.isAbsolute(root)||(process.platform==='win32'&&!/^[A-Za-z]:[\\/]/.test(root)))throw Error('Explicit absolute trusted root required');
   const resolved=path.resolve(root);
   if(!fs.lstatSync(resolved).isDirectory()||fs.realpathSync(resolved)!==resolved)throw Error('Canonical directory required (no symlinks/junctions)');
   return resolved;
@@ -22,11 +22,11 @@ function readBounded(root,parts,max=256*1024){
   const target=inspect(root,parts);
   if(target===null)return null;
   const before=fs.lstatSync(target);
-  if(!before.isFile()||before.size>max)throw Error('Regular bounded file required');
+  if(!before.isFile()||before.nlink!==1||before.size>max)throw Error('Regular bounded file required');
   const fd=fs.openSync(target,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0));
   try{
     const st=fs.fstatSync(fd);
-    if(!st.isFile()||st.size>max||st.dev!==before.dev||st.ino!==before.ino)throw Error('File changed or too large');
+    if(!st.isFile()||st.nlink!==1||st.size>max||st.dev!==before.dev||st.ino!==before.ino)throw Error('File changed or too large');
     const buf=Buffer.alloc(max+1);let n=0,k;
     while(n<buf.length&&(k=fs.readSync(fd,buf,n,buf.length-n,null))>0)n+=k;
     if(n>max)throw Error('File too large');
