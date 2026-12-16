@@ -1,6 +1,13 @@
-# ULTRON27 PC INTELLIGENCE — one-shot local read-only collection; PowerShell 5.1/7 Windows.
+# ULTRON27 PC INTELLIGENCE — one-shot local read-only collection; Windows PowerShell 5.1.
 # No admin escalation, network request, registry write, repair, service/process change or scheduled task.
+param([switch]$MeasureCollector)
 $ErrorActionPreference = 'Stop'
+$WarningPreference = 'SilentlyContinue'
+$ProgressPreference = 'SilentlyContinue'
+$InformationPreference = 'SilentlyContinue'
+$VerbosePreference = 'SilentlyContinue'
+# Restrict autoloading to modules shipped with Windows PowerShell for this process.
+$env:PSModulePath = [IO.Path]::Combine($PSHOME, 'Modules')
 if ($env:OS -ne 'Windows_NT') { throw 'Windows only' }
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $started = [System.Diagnostics.Stopwatch]::StartNew()
@@ -21,7 +28,8 @@ function ValidNumber($value,[double]$min,[double]$max) {
   } catch { return $null }
 }
 function CleanName($value) {
-  $s=([string]$value) -replace '[\x00-\x1f\x7f]','?'
+  $s=([string]$value) -replace '[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]','?'
+  $s=$s.Trim()
   if ($s.Length -eq 0) { return '(inconnu)' }
   return $s.Substring(0,[math]::Min(100,$s.Length))
 }
@@ -139,4 +147,9 @@ try {
   if($threats.Count -le 10000 -and @($threats|Where-Object {$_.IsActive -isnot [bool]}).Count -eq 0){$metrics.defenderActiveThreats=@($threats|Where-Object {$_.IsActive -eq $true}).Count}
 } catch {}
 $started.Stop()
-[ordered]@{schema=1;source='windows-local';capturedAt=[datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ',[Globalization.CultureInfo]::InvariantCulture);collectorMs=[long]$started.ElapsedMilliseconds;metrics=$metrics;processes=$processes;startup=$startup;drives=$drives;physical=$physical} | ConvertTo-Json -Depth 6
+$result=[ordered]@{schema=1;source='windows-local';capturedAt=[datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ',[Globalization.CultureInfo]::InvariantCulture);collectorMs=[long]$started.ElapsedMilliseconds;metrics=$metrics;processes=$processes;startup=$startup;drives=$drives;physical=$physical}
+if($MeasureCollector){
+  $self=[Diagnostics.Process]::GetCurrentProcess()
+  $result=[ordered]@{snapshot=$result;cpuMs=[math]::Round($self.TotalProcessorTime.TotalMilliseconds,2);peakMiB=[math]::Round($self.PeakWorkingSet64 / 1MB,2)}
+}
+$result | ConvertTo-Json -Depth 7

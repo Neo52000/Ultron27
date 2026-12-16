@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {analyze,analyzeSeries,compare,validateSnapshot}=require('../intelligence/pc-model.cjs');
+const {check}=require('../scripts/pc-check-windows.cjs');
+const reference=require('./fixtures/pc-snapshot.synthetic.json');
+function point(seconds=0,n=10){
+  const s=structuredClone(reference);
+  s.source='windows-local';
+  s.capturedAt=new Date(Date.parse(s.capturedAt)+seconds*1000).toISOString();
+  s.metrics.tcpEstablished=s.metrics.tcpNonLoopback=n;
+  return s;
+}
+const consent={sameDeviceConfirmed:true,comparableWorkloadConfirmed:true};
+test('comparison requires literal consent, useful shared readings and a compatible session',()=>{
+  const a=point(),b=point(60);
+  for(const key of Object.keys(consent))for(const value of ['false',1,null,{}])assert.throws(()=>compare(a,b,{...consent,[key]:value}));
+  for(const t of [-1,0,29,86401])assert.throws(()=>compare(a,point(t),consent));
+  for(const t of [30,86400])assert.equal(compare(a,point(t),consent).causalGainProven,false);
+  b.metrics.ramTotalMiB*=2;
+  assert.throws(()=>compare(a,b,consent));assert.throws(()=>analyze(b,a,consent));
+  for(const key of Object.keys(b.metrics))b.metrics[key]=null;
+  assert.throws(()=>compare(a,b,consent));
+  assert.ok(analyze(b).alerts.some(signal=>signal.code==='coverage-low'));
+});
+test('fractional counts, duplicate PIDs and misleading text refused',()=>{
+  for(const key of ['tcpEstablished','processCount','defenderActiveThreats','startupCount']){
+    const s=point();s.metrics[key]+=0.5;assert.throws(()=>validateSnapshot(s));
+  }
+  for(const name of ['  ','\u202eexe','\u0085','x\u2066']){
+    const s=point();s.processes[0].name=name;assert.throws(()=>validateSnapshot(s));
+  }
+  const s=point();s.processes.push(s.processes[0]);assert.throws(()=>validateSnapshot(s));
+});
+test('TCP increase confirmed on third reading stays advisory and deduplicated',()=>{
+  const out=analyzeSeries([point(),point(60,40),point(120,39),point(180,14)],consent);
+  const event=r=>r.events.filter(e=>e.code==='tcp-change').map(e=>e.transition);
+  assert.deepEqual(out.map(event),[[],['new-signal'],[],['not-observed']]);
+  assert.equal(out[2].alerts.find(a=>a.code==='tcp-change').evidence,'signal-repeat-not-diagnosis');
+  assert.equal(out[2].policy.modificationsAuthorized,false);
+});
+test('a missing reading interrupts TCP verification and mixed sessions fail closed',()=>{
+  const missing=point(120);missing.metrics.tcpNonLoopback=null;
+  const sequence=[point(),point(60,40),missing,point(180,60)];
+  assert.throws(()=>analyzeSeries(sequence));
+  assert.equal(analyzeSeries(sequence,consent).at(-1).alerts.some(a=>a.code==='tcp-change'),false);
+  for(const invalid of [[point()],[point(),point(5)],[point(),reference],[point(),point(90),point(60)],Array.from({length:7},(_,i)=>point(i*60))])assert.throws(()=>analyzeSeries(invalid,consent));
+});
+test('Windows check reports only aggregate costs and rejects missing counters',()=>{
+  const snapshot=point(),collect=()=>({snapshot,cpuMs:103,peakMiB:70});
+  const result=check(collect);
+  assert.equal(result.powerShellCpuMs,103);assert.equal(result.desktopValidated,false);
+  assert.doesNotMatch(JSON.stringify(result),/node|pid|workingMiB|startup|TCP|application|capturedAt/i);
+  snapshot.metrics.processCount=null;assert.throws(()=>check(collect));
+  assert.throws(()=>check(()=>({snapshot:reference,cpuMs:0,peakMiB:0})));
+});
