@@ -2,7 +2,7 @@
 // Pure planning functions: no filesystem, subprocess, network or credentials.
 const skills = Object.freeze({plan:['planner','architect'],build:['tdd','verification'],review:['code-review','security-review'],research:['iterative-retrieval'],resume:['strategic-compact']});
 function projectId(id) {
-  if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)) throw Error('Explicit project ID required');
+  if(typeof id!=='string'||id.trim()!==id||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)) throw Error('Explicit project ID required');
   return id;
 }
 function plan({project,engine,task,supportsCompactWindow=false}) {
