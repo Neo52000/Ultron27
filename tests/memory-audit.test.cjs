@@ -1,6 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {saveSnapshot,loadSnapshot}=require('../intelligence/memory.cjs');
+const memory=require('../intelligence/memory.cjs');
+const saveSnapshot=(root,repo,obs)=>memory.saveSnapshot(root,repo,obs,{windowsAclConfirmed:true});
+const loadSnapshot=(root,repo,digest)=>memory.loadSnapshot(root,repo,digest,{windowsAclConfirmed:true});
 const {audit}=require('../intelligence/audit.cjs');
 const {preview}=require('../intelligence/adapter.cjs');
 const {plan}=require('../intelligence/core.cjs');
@@ -17,3 +19,6 @@ test('reject trailing newlines in identities',()=>{for(const key of ['id','fullN
 test('audit counts hooks and MCP but does not output commands or secrets or modify settings',t=>{const root=workspace(t);const config=JSON.stringify({hooks:{Stop:[{hooks:[{command:'secret-command'},{command:'secret-command'}]}]},env:{SECRET:'secret-value',CLAUDE_CODE_AUTO_COMPACT_WINDOW:'200000'}});write(root,'.claude/settings.json',config);write(root,'.mcp.json',JSON.stringify({mcpServers:{hidden:{command:'secret-command'}}}));write(root,'.agents/skills/test/SKILL.md','secret-skill');write(root,'.codex/config.toml','secret-toml');const r=audit(root);assert.equal(r.files.find(f=>f.path==='.claude/settings.json').compaction,'matches-200000');assert.equal(r.files.find(f=>f.path==='.claude/settings.json').hooks,2);assert.equal(r.files.find(f=>f.path==='.mcp.json').mcp,1);assert.equal(r.files.find(f=>f.path==='.agents/skills').entries,1);assert.equal(r.duplicateCommandOccurrences,1);assert.equal(r.automaticChanges,0);assert.equal(JSON.stringify(r).includes('secret'),false);assert.equal(fs.readFileSync(path.join(root,'.claude/settings.json'),'utf8'),config);});
 test('audit flags invalid, oversized and differing compaction settings',t=>{const root=workspace(t);write(root,'.claude/settings.json','{');write(root,'.mcp.json',' '.repeat(262145));write(root,'.claude/settings.local.json',JSON.stringify({env:{CLAUDE_CODE_AUTO_COMPACT_WINDOW:'100000'}}));const r=audit(root);assert.equal(r.files.find(f=>f.path==='.claude/settings.json').status,'invalid-or-refused');assert.equal(r.files.find(f=>f.path==='.mcp.json').status,'invalid-or-refused');assert.equal(r.files.find(f=>f.path==='.claude/settings.local.json').compaction,'different-or-invalid');});
 test('audit rejects linked configuration and memory roots', {skip:process.platform==='win32'},t=>{const root=workspace(t),other=workspace(t);write(other,'settings.json','{}');fs.symlinkSync(other,path.join(root,'.claude'),'dir');assert.equal(audit(root).files.find(f=>f.path==='.claude/settings.json').status,'invalid-or-refused');assert.throws(()=>saveSnapshot(path.join(root,'.claude'),repo,obs));});
+
+test('hard-linked settings refused',t=>{const root=workspace(t);write(root,'plain.json','{}');fs.linkSync(path.join(root,'plain.json'),path.join(root,'.mcp.json'));assert.equal(audit(root).files.find(f=>f.path==='.mcp.json').status,'invalid-or-refused');});
+test('Windows private ACL confirmation required', {skip:process.platform!=='win32'},t=>{const root=workspace(t);assert.throws(()=>memory.saveSnapshot(root,repo,obs));});
