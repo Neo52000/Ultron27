@@ -77,3 +77,6 @@ La sortie synthétique n'est jamais éligible. Une sortie mesurée reste une att
 
 ## Validation du lot
 67 tests réussis sous Linux Node 24.24.0, zéro échec, un test Windows ignoré. Toutes les valeurs testées sont synthétiques, même les chemins de test qui simulent le mode mesuré. Aucun token ni gain réel mesuré. Le lot n'installe pas ECC.
+
+## Restitution application (lot 7)
+La commande bench-report <absolute-evidence.json> génère un rapport agrégé validé structurellement destiné à l'onglet Intelligence Core. Aucune preuve brute, consigne, digest de preuve individuelle ou réponse n'est exportée. Consulter docs/INTELLIGENCE-WINDOWS-RECETTE.md. L'import ne constitue pas une attestation cryptographique de provenance ni une autorisation de déploiement.
