@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {rootPath,inspect,readBounded}=require('./safe-files.cjs');
 const DIR='ULTRON27-Intelligence-Core', MANIFEST='manifest.json';
-const FILES=Object.freeze(['adapter.cjs','audit.cjs','benchmark.cjs','cli.cjs','core.cjs','memory.cjs','native-plan.cjs','safe-files.cjs']);
+const FILES=Object.freeze(['adapter.cjs','audit.cjs','benchmark.cjs','benchmark-fixtures.cjs','benchmark-kit.cjs','cli.cjs','core.cjs','memory.cjs','native-plan.cjs','safe-files.cjs','supply-chain.cjs']);
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 function bundle(){
   const source=rootPath(__dirname);
