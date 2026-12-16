@@ -53,3 +53,19 @@ test('Windows check reports only aggregate costs and rejects missing counters',(
   snapshot.metrics.processCount=null;assert.throws(()=>check(collect));
   assert.throws(()=>check(()=>({snapshot:reference,cpuMs:0,peakMiB:0})));
 });
+test('duplicate traversal excludes synced and protected descendants as well as direct roots',t=>{
+  const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+  const {duplicates}=require('../intelligence/pc-storage.cjs');
+  const base=fs.realpathSync(fs.mkdtempSync(path.join(process.platform==='win32'?os.homedir():os.tmpdir(),'ultron-scan-')));
+  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  const deny=['OneDrive - Test','.git','.ssh','Dropbox'];
+  if(process.platform==='win32')deny.push('AppData','Windows');
+  for(const name of deny){
+    const dir=path.join(base,name);
+    fs.mkdirSync(dir);fs.writeFileSync(path.join(dir,'sample'),'test');
+    assert.throws(()=>duplicates(dir,{localFolderConfirmed:true}));
+  }
+  const r=duplicates(base,{localFolderConfirmed:true});
+  assert.equal(r.visited,deny.length);assert.equal(r.skipped,deny.length);
+  assert.equal(r.hashedBytes,0);assert.equal(r.partial,true);
+});

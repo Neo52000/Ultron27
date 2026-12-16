@@ -2,6 +2,11 @@
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {rootPath,inspect}=require('./safe-files.cjs');
 const limits=Object.freeze({entries:2000,depth:8,fileBytes:8*1024*1024,totalBytes:64*1024*1024,groups:100});
+function excludedDirectory(segment){
+  const name=segment.replace(/[. ]+$/g,'');
+  if(/^(?:\.git|\.ssh|\.aws|\.azure|\.gnupg|OneDrive(?: - .+)?|Dropbox|Google Drive|iCloudDrive|iCloud Drive)$/i.test(name))return true;
+  return process.platform==='win32'&&/^(?:Windows|Program Files(?: \(x86\))?|ProgramData|System Volume Information|AppData|\$Recycle\.Bin)$/i.test(name);
+}
 function hashFile(root,parts,expected){
   const p=inspect(root,parts);if(!p)throw Error('Missing file');
   const before=fs.lstatSync(p);if(!before.isFile()||before.nlink!==1||before.size!==expected||before.size>limits.fileBytes)throw Error('Changed file');
@@ -18,13 +23,14 @@ function hashFile(root,parts,expected){
 function duplicates(root,{localFolderConfirmed=false}={}){
   if(localFolderConfirmed!==true)throw Error('Explicit local non-synchronized folder confirmation required');
   const base=rootPath(root),rootOfDrive=path.parse(base).root;
-  if(base===rootOfDrive||process.platform==='win32'&&base.slice(rootOfDrive.length).split(path.sep).some(x=>/^(windows|program files(?: \(x86\))?|programdata|system volume information|appdata)$/i.test(x)))throw Error('Protected or whole-drive scope refused');
+  if(base===rootOfDrive||base.slice(rootOfDrive.length).split(path.sep).some(excludedDirectory))throw Error('Protected or whole-drive scope refused');
   const bySize=new Map();let visited=0,skipped=0,hashedBytes=0,partial=false;
   function walk(parts,depth){
     if(depth>limits.depth){skipped++;partial=true;return;}
     let dir;try{const p=inspect(base,parts);if(!p){skipped++;return;}dir=fs.opendirSync(p);}catch{skipped++;partial=true;return;}
     try{let entry;while(visited<limits.entries&&(entry=dir.readSync())!==null){
       visited++;
+      if(excludedDirectory(entry.name)){skipped++;partial=true;continue;}
       const child=[...parts,entry.name];let p,st;
       try{p=inspect(base,child);if(!p)throw Error('Removed');st=fs.lstatSync(p);}
       catch{skipped++;partial=true;continue;}

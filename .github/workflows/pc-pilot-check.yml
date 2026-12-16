@@ -6,6 +6,8 @@ on:
       - '.github/workflows/pc-pilot-check.yml'
       - 'intelligence/pc-*.ps1'
       - 'intelligence/pc-runner.cjs'
+      - 'intelligence/pc-storage.cjs'
+      - 'tests/pc-*.test.cjs'
       - 'scripts/pc-check-windows.cjs'
 permissions:
   contents: read
