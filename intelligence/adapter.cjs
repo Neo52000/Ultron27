@@ -3,7 +3,7 @@ const {createHash}=require('node:crypto');
 const {plan}=require('./core.cjs');
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 function identity(repository){
-  if(!repository||typeof repository.id!=='string'||!/^[1-9][0-9]{0,19}$/.test(repository.id)||typeof repository.fullName!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_.-]{1,100}$/.test(repository.fullName)||typeof repository.commit!=='string'||!/^[a-f0-9]{40}$/.test(repository.commit))throw Error('Verified repository identity required');
+  if(!repository||typeof repository.id!=='string'||repository.id.trim()!==repository.id||!/^[1-9][0-9]{0,19}$/.test(repository.id)||typeof repository.fullName!=='string'||repository.fullName.trim()!==repository.fullName||!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_.-]{1,100}$/.test(repository.fullName)||typeof repository.commit!=='string'||repository.commit.trim()!==repository.commit||!/^[a-f0-9]{40}$/.test(repository.commit))throw Error('Verified repository identity required');
   const [owner,name]=repository.fullName.split('/');
   if(name==='.'||name==='..')throw Error('Invalid repository name');
   return {id:repository.id,fullName:owner.toLowerCase()+'/'+name.toLowerCase(),commit:repository.commit};
