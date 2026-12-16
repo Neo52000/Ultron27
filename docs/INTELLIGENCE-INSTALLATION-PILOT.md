@@ -61,3 +61,6 @@ Node 24.24.0 sous Linux : 55 tests réussis, 0 échec, 1 ignoré (contrôle spé
 Mise à jour lot 6 : le programme inclut le banc d'essai hors ligne et l'audit de métadonnées npm. Si une ancienne installation du lot 5 existe, utiliser sa révision source originale pour la désinstaller avant d'installer ce lot. Résultats et protocole : docs/INTELLIGENCE-BENCHMARK-KIT.md. Tests cumulés Linux : 66 réussis, 0 échec, 1 ignoré (Windows).
 
 Mise à jour lot 7 : bench-report produit seulement le JSON agrégé destiné à l'écran Intelligence Core de l'application. L'installateur dispose de douze modules. Pour vérifier une installation Windows hors ligne (Node déjà présent), voir docs/INTELLIGENCE-WINDOWS-RECETTE.md. Tests cumulés Linux : 74 réussis, zéro échec, un ignoré (Windows).
+
+## Extension PC INTELLIGENCE
+La version actuelle du pilote ajoute cinq fichiers de code/collecte (pc-model, pc-history, pc-storage, pc-runner, pc-collect.ps1), soit 17 modules/fichiers installés. Retour arrière avec la révision source d'origine, comme pour les lots précédents. Voir docs/PC-INTELLIGENCE.md pour la collecte Windows, la confidentialité et les limites. Aucun lancement automatique.
