@@ -1,0 +1,34 @@
+name: PC Intelligence - Windows smoke test
+on:
+  push:
+    branches: [feat/intelligence-core-pilot]
+    paths:
+      - '.github/workflows/pc-pilot-check.yml'
+      - 'intelligence/pc-*.ps1'
+      - 'intelligence/pc-runner.cjs'
+      - 'scripts/pc-check-windows.cjs'
+permissions:
+  contents: read
+jobs:
+  public-windows-check:
+    if: github.repository == 'Neo52000/Ultron27' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Parse PowerShell scripts without execution
+        shell: powershell
+        run: |
+          foreach ($script in Get-ChildItem .\intelligence\pc-*.ps1) {
+            $errors = $null
+            $tokens = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw 'Syntax error in PC PowerShell script' }
+          }
+      - name: Test synthetic PC fixtures
+        run: node --test tests/pc-control.test.cjs tests/pc-intelligence.test.cjs
+      - name: Read-only collection on the disposable runner (aggregate costs only)
+        run: node scripts/pc-check-windows.cjs --collect-local
