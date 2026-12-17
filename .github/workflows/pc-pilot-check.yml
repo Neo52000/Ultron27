@@ -12,6 +12,7 @@ on:
       - 'scripts/pc-*.cjs'
       - 'scripts/pc-package.py'
       - 'Diagnostic.cmd'
+      - 'docs/PC-PORTABLE.md'
       - 'app/index.html'
       - 'app/style.css'
       - 'tests/pc-*.test.cjs'
@@ -66,8 +67,15 @@ jobs:
           if ((Get-FileHash $page).Hash -ne (Get-FileHash "$dest\Tableau-de-bord.html").Hash) { throw 'Unexpected dashboard' }
           & "$unpacked\intelligence\pc-portable.ps1" -CheckOnly
           $module = Import-Module "$unpacked\intelligence\pc-trial.psm1" -PassThru
+          $env:CARGO_BUILD_JOBS = '4'
           $null = Start-UltronTrial -Profil Dev
-          Remove-Module $module
+          if ($env:CARGO_BUILD_JOBS -cne '4') { throw 'Preview changed an environment setting' }
+          try {
+            $null = Start-UltronTrial -Profil Dev -Confirmer 'LIMITER-DEV'
+            if ($env:CARGO_BUILD_JOBS -cne '1') { throw 'Trial not active' }
+            $result = Stop-UltronTrial
+            if ($result -notmatch 'refusee' -or $env:CARGO_BUILD_JOBS -cne '4') { throw 'Invalid trial rollback' }
+          } finally { Remove-Module $module }
       - name: Compare one and four local Cargo workers on generated crates
         shell: powershell
         run: .\tests\pc-cargo-bench.ps1

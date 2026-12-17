@@ -149,3 +149,14 @@ test('portable launcher keeps Windows policy, opt-in and exclusive file creation
   assert.ok(ps.includes('Get-Acl -LiteralPath'));
   assert.ok(ps.includes('ReparsePoint'));
 });
+test('history refuses common sync roots even when explicitly confirmed',t=>{
+  const history=require('../intelligence/pc-history.cjs');
+  const root=fs.realpathSync(fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ultron-private-')));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  for(const name of ['OneDrive','OneDrive - Test','Dropbox','iCloud Drive','.git']){
+    const dir=path.join(root,name,'private');
+    fs.mkdirSync(dir,{recursive:true,mode:0o700});
+    assert.throws(()=>history.save(dir,'pc-a',point(),true));
+    assert.deepEqual(fs.readdirSync(dir),[]);
+  }
+});

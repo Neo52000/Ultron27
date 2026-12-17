@@ -3,7 +3,24 @@ const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node
 const {rootPath,readBounded}=require('./safe-files.cjs');
 const {validateSnapshot}=require('./pc-model.cjs');
 const hash=s=>createHash('sha256').update(s,'utf8').digest('hex');
-function privateRoot(root,confirmed){const dir=rootPath(root);if(confirmed!==true||process.platform!=='win32'&&(fs.statSync(dir).mode&0o077)!==0)throw Error('Explicit private local storage confirmation required');let parent=dir;for(let i=0;i<64;i++){if(fs.existsSync(path.join(parent,'.git')))throw Error('History must be outside a Git working tree');const next=path.dirname(parent);if(next===parent)return dir;parent=next;}throw Error('Parent traversal limit');}
+function privateRoot(root,confirmed){
+  if(confirmed!==true)throw Error('Explicit private local storage confirmation required');
+  const dir=rootPath(root);
+  if(dir===path.parse(dir).root)throw Error('A dedicated private directory is required');
+  if(process.platform!=='win32'&&(fs.statSync(dir).mode&0o077)!==0)throw Error('Private directory required');
+  let parent=dir;
+  for(let i=0;i<64;i++){
+    const name=path.basename(parent).replace(/[. ]+$/g,'');
+    if(/^(?:OneDrive(?: - .+)?|Dropbox|Google Drive|iCloudDrive|iCloud Drive|\.git|\.ssh|\.aws|\.azure|\.gnupg)$/i.test(name)){
+      throw Error('Synchronized or protected history folder refused');
+    }
+    if(fs.existsSync(path.join(parent,'.git')))throw Error('History must be outside a Git working tree');
+    const next=path.dirname(parent);
+    if(next===parent)return dir;
+    parent=next;
+  }
+  throw Error('Parent traversal limit');
+}
 function id(device){if(typeof device!=='string'||device.length>48||device.trim()!==device||!/^[a-z0-9][a-z0-9-]*$/.test(device))throw Error('Explicit opaque device alias required');return device;}
 function name(device,digest){return 'pc-'+hash(id(device))+'-'+digest+'.json';}
 function record(device,snapshot){
