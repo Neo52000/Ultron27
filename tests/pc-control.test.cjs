@@ -69,3 +69,71 @@ test('duplicate traversal excludes synced and protected descendants as well as d
   assert.equal(r.visited,deny.length);assert.equal(r.skipped,deny.length);
   assert.equal(r.hashedBytes,0);assert.equal(r.partial,true);
 });
+const fs=require('node:fs'),path=require('node:path');
+function dashboard(){
+  const vm=require('node:vm');
+  const app=name=>fs.readFileSync(path.join(__dirname,'../app',name),'utf8');
+  function node(){return {hidden:false,value:'',checked:false,files:[],children:[],textContent:'',handlers:{},
+    append(...x){this.children.push(...x);},replaceChildren(...x){this.children=x;},
+    addEventListener(k,f){this.handlers[k]=f;},setAttribute(k,v){this[k]=v;}};}
+  const html=app('index.html');
+  const ids=[...html.matchAll(/id="(pc-[\w-]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  const elements=Object.fromEntries(ids.map(id=>[id,node()]));
+  const get=id=>elements['pc-'+id];
+  get('orb').hidden=true;
+  get('results').querySelectorAll=()=>[...html.matchAll(/id="(pc-[\w-]+)" data-pc-value/g)].map(m=>elements[m[1]]);
+  vm.runInNewContext(app('pc-view.js'),{
+    document:{getElementById:id=>elements[id],createElement:node},
+    window:{UltronPCModel:require('../app/pc-model.js')},
+    crypto:require('node:crypto').webcrypto,TextEncoder,TextDecoder
+  });
+  const click=id=>get(id).handlers.click();
+  const pick=(id,...files)=>{get(id).files=files;return get(id).handlers.change();};
+  const confirm=checked=>{get('attest').checked=checked;get('attest').handlers.change();};
+  return {get,click,pick,confirm};
+}
+const file=s=>({size:512,text:async()=>JSON.stringify(s)});
+test('opt-in orb, rollback plan and fictitious readings are reset together',()=>{
+  const {get,click}=dashboard();
+  click('toggle');assert.equal(get('toggle')['aria-expanded'],'true');
+  click('demo');assert.match(get('orb-label').textContent,/Simulation/);
+  assert.match(get('orb').className,/warning/);assert.equal(get('trend-rows').children.length,3);
+  assert.equal(get('delta-rows').children[0].children.length,4);
+  get('plan').value='storage-review';get('plan').handlers.change();
+  assert.match(get('rollback').textContent,/Aucune modification/);
+  click('clear');assert.equal(get('trend-rows').children.length,0);assert.equal(get('steps').children.length,0);
+  assert.match(get('orb-label').textContent,/attente/);assert.equal(get('cpu').textContent,'—');
+});
+test('new files invalidate consent and stale asynchronous reads cannot reinstate data',async()=>{
+  const {get,pick,click,confirm}=dashboard();
+  let resolve;
+  const pending=pick('current',{size:200,text:()=>new Promise(r=>{resolve=r;})});
+  click('clear');resolve(JSON.stringify(point()));await pending;
+  assert.equal(get('results').hidden,true);
+  await pick('current',file(point(60)));await pick('before',file(point(0)));
+  assert.equal(get('delta').hidden,true);confirm(true);assert.equal(get('delta').hidden,false);
+  await pick('before',file(point(90)));assert.equal(get('attest').checked,false);
+  confirm(true);assert.match(get('status').textContent,/refusée/);assert.equal(get('delta').hidden,true);
+  confirm(false);assert.match(get('status').textContent,/désactivée/);
+  await pick('current',{size:65537,text:()=>assert.fail()});assert.equal(get('results').hidden,true);
+});
+test('real history format round-trips with SHA-256, alias isolation and chronological ordering',async t=>{
+  const history=require('../intelligence/pc-history.cjs');
+  const dir=fs.realpathSync(fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ultron-history-')));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const archive=(s,id='pc-a')=>{
+    const {digest}=history.save(dir,id,s,true);
+    const name=fs.readdirSync(dir).find(f=>f.endsWith(digest+'.json'));
+    const bytes=fs.readFileSync(path.join(dir,name));
+    return {name,size:bytes.length,arrayBuffer:async()=>Uint8Array.from(bytes).buffer};
+  };
+  const a=archive(point()),b=archive(point(60,40)),c=archive(point(120,39));
+  const {pick,get,confirm}=dashboard();
+  await pick('series',c,a,b);assert.equal(get('trend').hidden,true);
+  confirm(true);assert.equal(get('trend-rows').children.length,3);assert.equal(get('tcp').textContent,'39');
+  assert.match(get('alerts').children.map(li=>li.children[0].textContent).join(' '),/Hausse TCP toujours visible/);
+  for(const rows of [[a,archive(point(90),'pc-b')],[a,{...b,arrayBuffer:c.arrayBuffer}],[a,{...b,name:'copie.json'}],[a],Array(7).fill(b)]){
+    await pick('series',...rows);assert.match(get('status').textContent,/refusé/);assert.equal(get('results').hidden,true);
+  }
+});

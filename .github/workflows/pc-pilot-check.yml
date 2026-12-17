@@ -5,10 +5,10 @@ on:
     paths:
       - '.github/workflows/pc-pilot-check.yml'
       - 'intelligence/pc-*.ps1'
-      - 'intelligence/pc-runner.cjs'
-      - 'intelligence/pc-storage.cjs'
+      - 'intelligence/pc-*.cjs'
+      - 'app/pc-*.js'
+      - 'scripts/pc-*.cjs'
       - 'tests/pc-*.test.cjs'
-      - 'scripts/pc-check-windows.cjs'
 permissions:
   contents: read
 jobs:
@@ -30,7 +30,13 @@ jobs:
             [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
             if ($errors.Count) { throw 'Syntax error in PC PowerShell script' }
           }
-      - name: Test synthetic PC fixtures
-        run: node --test tests/pc-control.test.cjs tests/pc-intelligence.test.cjs
+      - name: Test Core and PC Intelligence on synthetic fixtures
+        shell: powershell
+        run: |
+          $files = @(Get-ChildItem -File .\tests\*.test.cjs | ForEach-Object { $_.FullName })
+          if ($files.Count -lt 10) { throw 'Incomplete test suite' }
+          node --test @files
+      - name: Check portable Core installation and removal in a temporary directory
+        run: node scripts/recette-intelligence.cjs
       - name: Read-only collection on the disposable runner (aggregate costs only)
         run: node scripts/pc-check-windows.cjs --collect-local
