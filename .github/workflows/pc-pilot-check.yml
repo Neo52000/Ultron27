@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/pc-pilot-check.yml'
       - 'intelligence/pc-*.ps1'
+      - 'intelligence/pc-*.psm1'
+      - 'tests/pc-*.ps1'
       - 'intelligence/pc-*.cjs'
       - 'app/pc-*.js'
       - 'scripts/pc-*.cjs'
@@ -30,6 +32,9 @@ jobs:
             [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
             if ($errors.Count) { throw 'Syntax error in PC PowerShell script' }
           }
+      - name: Test reversible profiles with synthetic readings in this disposable shell
+        shell: powershell
+        run: .\tests\pc-trial.ps1
       - name: Test Core and PC Intelligence on synthetic fixtures
         shell: powershell
         run: |
