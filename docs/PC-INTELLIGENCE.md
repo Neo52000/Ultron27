@@ -2,11 +2,15 @@
 
 ## Architecture et gouvernance
 
-Intégration originale à INTELLIGENCE CORE, sans dépendance supplémentaire et sans installation ECC. Objectif : observer les postes, détecter les signaux nécessitant examen et préparer des optimisations vérifiables, budget supplémentaire 0 €. La politique est fail-closed : **aucune commande de modification du système ou d'application automatique n'existe dans le pilote**. Pas de service, tâche planifiée, privilèges administrateur, télémétrie, appel API ou moteur IA. Les mises à jour, sauvegardes, réparation, optimisation SSD, pare-feu, antivirus, registre et services critiques restent à l'opérateur. Aucun changement de permission, aucune désactivation de service. Les confirmations du CLI autorisent seulement une lecture locale délimitée ou un enregistrement local explicite.
+La collecte, le tableau et les analyses sont en lecture seule. Pas de service permanent, de tâche automatique, d’élévation, de télémétrie, de requête de réputation, d’appel payant ni d’installation ECC. Les correctifs, le registre, le démarrage, le pare-feu, les antivirus et les services restent hors du champ des commandes de modification. Le module ne propose aucune suppression de doublons.
 
-Composants :
+L’export et l’historique exigent un accord distinct. Les deux essais facultatifs de parallélisme requièrent une autorisation nominative et se limitent à l’environnement de la console. Ils laissent les paramètres utilisateur et machine, les projets, Claude Code, Codex et la compaction à 200 000 tokens inchangés.
+
+### Composants
+- Diagnostic.cmd et pc-portable.ps1 lancent un seul processus Windows PowerShell sans profil. Le délai de 60 secondes ne vise que son propre collecteur. Le contrôle des permissions du dossier d’export refuse les entrées héritables non reconnues. Il ne garantit ni le chiffrement ni l’absence d’un logiciel de synchronisation.
+- pc-trial.psm1 gère uniquement CARGO_BUILD_JOBS et OLLAMA_NUM_PARALLEL pour une console. Aucune commande utilisateur n’est exécutée par le module.
 - pc-collect.ps1 : collecteur PowerShell Windows natif ponctuel, sans commande de modification.
-- pc-runner.cjs : lancement **explicite** du collecteur local par PowerShell Windows sans profil ni shell intermédiaire, délai maximal 60 secondes et sortie limitée. Session de supervision en avant-plan, 2–6 échantillons, 60–600 s entre relevés ; interruption possible, pas de persistence en arrière-plan.
+- pc-runner.cjs : lancement **explicite** du collecteur local par PowerShell Windows sans profil ni shell intermédiaire, délai maximal 60 secondes et sortie limitée. Session de supervision en avant-plan, 2–6 échantillons, 60–600 s entre relevés ; interruption possible, pas de persistance en arrière-plan.
 - pc-model.cjs : schéma fermé et moteur d'analyse déterministe partagé à l'identique avec le frontend (app/pc-model.js). Alertes, comparaison avant/après, recommandations et transitions dédupliquées.
 - pc-history.cjs : historique immuable, création exclusive et empreinte SHA-256, isolé par alias opaque de poste, 500 observations maximum par poste, limite d'inventaire 2000, sans suppression automatique. Pas de noms de processus, PID, noms de démarrage, chemins, adresses IP ou commandes dans l'historique ; les lettres de volumes et compteurs restent locaux.
 - pc-storage.cjs : vérification explicite d'un dossier local, lecture bornée et candidats doublons par taille et SHA-256.
@@ -42,7 +46,7 @@ https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.managem
 
 Données inaccessibles ou invalides restent null (affichées indisponibles), pas zéro. Les résultats d'un fournisseur peuvent être partiels et ne sont pas authentifiés par Core.
 
-## Démarrage local en mode pilote (non testé sur Windows)
+## Démarrage local en mode pilote
 
 Depuis une copie locale revue du dépôt, avec Node LTS déjà présent, sur un poste autorisé :
 
@@ -53,13 +57,7 @@ Depuis une copie locale revue du dépôt, avec Node LTS déjà présent, sur un 
 
 Le dernier appel lance le collecteur PowerShell natif uniquement sur Windows, avec délai et taille bornés, sans contourner les règles d'exécution. En cas de refus, ne pas désactiver les protections. Les commandes de supervision ou d'analyse n'ont aucune clé API. La sortie JSON peut contenir des noms de processus/programmes ; ne pas la coller dans un service cloud ni l'envoyer sur GitHub.
 
-Pour consulter le tableau de bord : créer un dossier privé local hors dépôt Git, hors synchronisation/share (exemple fictif, à adapter), vérifier les ACL. Export volontaire UTF-8 sans BOM :
-
-    $dest = 'C:\PilotLocal\current.pc-snapshot.json'
-    if (Test-Path -LiteralPath $dest) { throw 'Releve existant' }
-    $result = node intelligence/cli.cjs pc-sample --collect-local
-    if ($LASTEXITCODE -ne 0) { throw 'Collecte indisponible' }
-    [System.IO.File]::WriteAllText($dest, ($result -join [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
+Pour créer un export JSON, suivre [le guide portable](PC-PORTABLE.md). Dans les exemples ci-dessous, $dest contient le chemin absolu du fichier créé volontairement. Le lanceur utilise une création exclusive et conserve les fichiers préexistants.
 
 Ouvrir app/index.html localement, onglet PC Intelligence, importer ce relevé. L'écran accepte 64 Kio maximum et valide le schéma. Les données restent en mémoire d'interface ; effacer retire l'affichage, sans garantie d'effacement physique. Le fichier tests/fixtures/pc-snapshot.synthetic.json peut servir à la démonstration ; il est explicitement fictif.
 
@@ -103,10 +101,20 @@ Après une action manuelle autorisée et un retour arrière documenté, obtenir 
 
 Delta après − avant. Ne pas attribuer une causalité à deux mesures ponctuelles ; comparer plusieurs sessions équivalentes. Les données absentes ne sont pas imputées. Pour le stockage, vérifier séparément l'espace libre et la sauvegarde restaurable ; aucune modification automatique.
 
-## Validation réelle et barrières de déploiement
+## Orbe et historique du tableau de bord
 
-- Node 24.24.0 sous Linux : **94 tests réussis, 0 échec, 1 ignoré (Windows)**. Jeu fictif, schémas, limites, refus des commandes mutantes, historique, séparation des postes, duplication, retour arrière documentaire, transitions/monitoring borné simulés, DOM simulé, installation/désinstallation autonome. Le contrôle statique de PowerShell ne prouve pas sa syntaxe ou comportement Windows.
-- Mesure locale réelle de l'analyse du même relevé fictif 10 000 fois : 94,84 ms murales, moyenne 0,00948 ms, CPU processus 142,18 ms, RSS processus Node 38,95 → 47,02 Mio (pas la mémoire marginale durable du collecteur). 0 requête moteur, 0 réseau déclenché par le code mesuré. Reproductible via node scripts/pc-benchmark.cjs. Ces valeurs sont Linux et ne mesurent ni la collecte CIM ni le gain d'une optimisation.
-- Recette installateur : 7/7 checks sous Linux. Collecteur refusé sous Linux. PowerShell, Windows 10/11, pilotes GPU/SSD, permissions, durée et charge du collecteur, sécurité avec données réelles et visuel navigateur/Tauri non validés. Ne pas considérer le pilote prêt pour production avant ces tests sur postes fictifs/autorisés.
-- Seuils de recette proposés (à valider) : disposer du Node et PowerShell locaux, mesurer la collecte ponctuelle et session de trois prélèvements sur chaque OS, vérifier absence de modification des paramètres/services et transferts réseau, vérifier ACL et historique, confirmer capteurs manquants sans faux zéro, évaluer charge CPU RAM et durée de collecte avec Moniteur de ressources en comparaison sans pilote. Aucun lancement permanent ; interrompre en cas d'échec, latence excessive, charge perceptible ou incohérence. Aucun achat ni téléchargement imposé.
-- Budget supplémentaire engagé : 0 €. Aucun ECC, programme tiers, hook ou agent natif installé. Aucun scan réseau externe, aucune action sensible autorisée par le module. Pas d'exécution Windows réelle ni de déploiement généralisé.
+« Afficher l’orbe » active un indicateur graphique facultatif. Il suit les imports et la priorité du premier signal. Aucun microphone ni processus de collecte ne lui est relié. Le mouvement est limité et respecte la préférence de réduction des animations. Une étiquette distingue la simulation, l’attente et les points à vérifier.
+
+« Historique local » lit deux à six fichiers agrégés du même alias. Le navigateur vérifie la forme canonique, les deux empreintes SHA-256 du nom et l’absence d’inventaires privés. Le contrôle exige Web Crypto. Une nouvelle sélection invalide la confirmation précédente. Après confirmation du poste et de la charge, les relevés sont ordonnés. La première et la dernière mesures alimentent les écarts. Une hausse TCP encore présente au relevé suivant reste un signal à examiner. La supervision émet une seule transition pour ce signal continu.
+
+Les comparaisons exigent une source identique, 30 secondes à 24 heures d’intervalle, une mémoire totale compatible si mesurée et au moins un indicateur de performance commun. Des durées de collecte seules ne suffisent pas. L’alias et les empreintes n’authentifient pas le poste.
+
+## Essais de parallélisme
+
+Voir [les commandes et conditions de retour arrière](PC-PORTABLE.md). Un seul essai peut être actif dans la console. La mesure de départ précède le changement. La mesure finale précède la tentative de restauration, même en cas d’erreur. Une modification tierce est préservée. La mesure CPU est générale. La fermeture d’une console n’annule pas l’environnement déjà hérité par ses enfants.
+
+- [Cargo · CARGO_BUILD_JOBS](https://doc.rust-lang.org/cargo/reference/environment-variables.html)
+- [Ollama · concurrence et mémoire](https://docs.ollama.com/faq)
+- [Windows PowerShell · environnement du processus](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables?view=powershell-5.1)
+
+Les contrôles réellement exécutés et les limites sont consignés dans [PC-VALIDATION.md](PC-VALIDATION.md).

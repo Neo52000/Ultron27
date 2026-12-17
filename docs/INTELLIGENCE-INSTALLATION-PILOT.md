@@ -63,4 +63,5 @@ Mise à jour lot 6 : le programme inclut le banc d'essai hors ligne et l'audit d
 Mise à jour lot 7 : bench-report produit seulement le JSON agrégé destiné à l'écran Intelligence Core de l'application. L'installateur dispose de douze modules. Pour vérifier une installation Windows hors ligne (Node déjà présent), voir docs/INTELLIGENCE-WINDOWS-RECETTE.md. Tests cumulés Linux : 74 réussis, zéro échec, un ignoré (Windows).
 
 ## Extension PC INTELLIGENCE
-La version actuelle du pilote ajoute cinq fichiers de code/collecte (pc-model, pc-history, pc-storage, pc-runner, pc-collect.ps1), soit 17 modules/fichiers installés. Retour arrière avec la révision source d'origine, comme pour les lots précédents. Voir docs/PC-INTELLIGENCE.md pour la collecte Windows, la confidentialité et les limites. Aucun lancement automatique.
+
+L’installateur actuel vérifie **19 fichiers** de code et de collecte, puis son manifeste. Il ajoute au lot initial les composants PC, le lanceur PowerShell et le module facultatif d’essai en console. Aucune exécution automatique. Pour retirer une installation antérieure, utiliser l’installateur de sa révision d’origine. La distribution portable PC est indépendante de cette installation. Voir [le guide](PC-PORTABLE.md) et [la recette](PC-VALIDATION.md).

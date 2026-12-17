@@ -1,6 +1,18 @@
 # ULTRON27 — V0.2.1
 Assistant personnel Windows 10/11, prototype local. Le propriétaire autorise la publication des sources même si le dépôt est public. Aucun identifiant, secret ni fichier de données utilisateur ne doit être publié. Budget API supplémentaire cible : 0 €.
 
+## PC Intelligence · 0.3.0-rc1
+
+Pilote portable en français. La version du module est indépendante de celle de l’application Tauri. Ouvrir l’onglet PC Intelligence, puis « Afficher l’orbe » et « Voir la démonstration » pour parcourir trois relevés fictifs. L’orbe signale la priorité des alertes sans microphone.
+
+Sur un poste autorisé, Diagnostic.cmd lance une collecte locale avec Windows PowerShell 5.1. Le relevé reste en mémoire tant que l’utilisateur ne confirme pas son export. Ne jamais publier les relevés ni les historiques, même dans un dépôt privé.
+
+- [Démarrage et retrait](docs/PC-PORTABLE.md)
+- [Composants et limites](docs/PC-INTELLIGENCE.md)
+- [Tests, mesures et décision de déploiement](docs/PC-VALIDATION.md)
+
+Pour produire l’archive et la page autonome, exécuter `python scripts/pc-package.py --output DOSSIER_VIDE` avec un dossier local existant. Python utilise sa bibliothèque standard. Le diagnostic et la lecture du tableau ne nécessitent ni Python ni Node sur le poste cible. La supervision et les doublons utilisent Node.js.
+
 ## Aperçu
 Ouvrir app/index.html dans Edge ou Chrome. Le registre utilise le stockage navigateur si disponible. Le chat nécessite l'application native.
 
@@ -18,4 +30,4 @@ Installer Ollama séparément (https://ollama.com/), désactiver son mode cloud 
 
 ## Limites
 Tauri 2, interface HTML/CSS/JS, SQLite, Ollama en loopback. Mémoire manuelle, non chiffrée, une seule sauvegarde. Aucun accès aux comptes externes, shell, automatisation ou fournisseur payant. Les messages restaurés sont utilisés dans les requêtes suivantes. La suppression SQL ne garantit pas l'effacement physique. Ne pas conserver de secrets. OpenJarvis, OpenUltron et TechEnClair ne sont pas intégrés : audit et licences à vérifier.
-Cette version est une adaptation de l'archive V0.2.1 : icônes réduites et procédure d'import privé initial omise car devenue obsolète. Aucun test Windows, Rust ou Ollama réel n'est validé. Les lockfiles doivent être générés et les dépendances auditées avant release. Pas de licence commerciale décidée.
+Cette version est une adaptation de l'archive V0.2.1 : icônes réduites et procédure d'import privé initial omise car devenue obsolète. Le pilote PC a été testé sur Windows Server. La compilation Tauri et l’exécution d’Ollama restent à valider. Les lockfiles doivent être générés et les dépendances auditées avant release. Pas de licence commerciale décidée.
