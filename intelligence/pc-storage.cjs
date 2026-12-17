@@ -59,3 +59,10 @@ function duplicates(root,{localFolderConfirmed=false}={}){
   return {mode:'read-only-opt-in',visited,skipped,hashedBytes,partial,limits,groups,potentialDuplicateBytes:groups.reduce((n,g)=>n+g.potentialDuplicateBytes,0),deletionAuthorized:false};
 }
 module.exports={duplicates,limits};
+if(require.main===module){
+  const [folder,flag]=process.argv.slice(2);
+  try{
+    if(process.argv.length!==4||flag!=='--local-folder-confirmed')throw Error();
+    console.log(JSON.stringify(duplicates(folder,{localFolderConfirmed:true}),null,2));
+  }catch{console.error('Analyse refusée. Vérifier le dossier local et l’autorisation.');process.exitCode=1;}
+}

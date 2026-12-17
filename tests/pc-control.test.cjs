@@ -137,3 +137,15 @@ test('real history format round-trips with SHA-256, alias isolation and chronolo
     await pick('series',...rows);assert.match(get('status').textContent,/refusé/);assert.equal(get('results').hidden,true);
   }
 });
+test('portable launcher keeps Windows policy, opt-in and exclusive file creation',()=>{
+  const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+  const ps=read('intelligence/pc-portable.ps1'),cmd=read('Diagnostic.cmd');
+  assert.match(cmd,/-NoProfile -File "%~dp0intelligence\\pc-portable.ps1"/);
+  assert.doesNotMatch(ps+cmd,/ExecutionPolicy|Set-Service|Stop-Service|Invoke-Expression|Invoke-WebRequest|RunAs|DownloadString|Remove-Item|Stop-Process/i);
+  assert.match(ps,/WaitForExit\(60000\)/);
+  assert.match(ps,/if\(\$answer -cne 'ENREGISTRER'\)\{return\}/);
+  assert.match(ps,/FileMode\]::CreateNew/);
+  assert.ok(ps.indexOf('ENREGISTRER')<ps.indexOf('[IO.File]::Open'));
+  assert.ok(ps.includes('Get-Acl -LiteralPath'));
+  assert.ok(ps.includes('ReparsePoint'));
+});

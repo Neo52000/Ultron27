@@ -40,3 +40,6 @@ jobs:
         run: node scripts/recette-intelligence.cjs
       - name: Read-only collection on the disposable runner (aggregate costs only)
         run: node scripts/pc-check-windows.cjs --collect-local
+      - name: Validate the PowerShell-only portable path without saving data
+        shell: powershell
+        run: .\intelligence\pc-portable.ps1 -CheckOnly
