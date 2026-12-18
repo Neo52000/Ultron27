@@ -2,6 +2,21 @@
 
 Journal des modifications d'ULTRON27, du plus récent au plus ancien. Chaque entrée indique le commit, ce qui a changé et ce qui reste non vérifié.
 
+## 2026-12-18 — Chat en streaming (branche feat/chat-streaming)
+
+Modifié
+- Le chat affiche la réponse au fil de l'eau (Ollama en flux, canal Tauri) au lieu d'attendre la réponse complète.
+- Délai total de 180 s remplacé par un délai de 300 s sans réception de données, donc les longues générations sur CPU ne sont plus coupées.
+- En cas d'erreur, le texte saisi est restauré et le message n'est plus laissé dans l'historique.
+- Nouveau module src-tauri/src/stream.rs avec 7 tests unitaires (lecture des lignes NDJSON, tampon coupé, UTF-8 coupé).
+
+Vérifié
+- 7 tests Rust du module stream passent (compilés à part, hors Tauri).
+- 9 tests JS passent, cargo fmt et Prettier passent.
+
+Non vérifié
+- Compilation complète de l'application et comportement réel avec Ollama.
+
 ## 2026-12-18 — Base propre et reproductible (2a43e7b)
 
 Modifié
@@ -21,9 +36,8 @@ Non vérifié
 
 ## À faire ensuite
 1. Lancer le workflow Windows et corriger les erreurs de compilation éventuelles.
-2. Chat en streaming (le délai actuel de 180 s est trop court sans GPU).
-3. Tests Rust.
-4. Décision de périmètre : ULTRON27 comme base d'un assistant de type Jarvis (voix, outils, permissions par module) ou banc d'essai.
+2. Tests Rust sur les commandes (validation, base de données).
+3. Décision de périmètre : ULTRON27 comme base d'un assistant de type Jarvis (voix, outils, permissions par module) ou banc d'essai.
 
 ## 2026-12-16 — Préparation du build Windows (80630de)
 - Workflow manuel de compilation EXE et MSI.

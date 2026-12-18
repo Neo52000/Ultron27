@@ -3,7 +3,8 @@ use reqwest::{redirect::Policy, Client};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, time::Duration};
-use tauri::{Manager, State};
+use tauri::{ipc::Channel, Manager, State};
+mod stream;
 struct Database(PathBuf);
 #[derive(Serialize)]
 struct Project {
@@ -27,10 +28,6 @@ struct Tag {
 #[derive(Deserialize)]
 struct Tags {
     models: Vec<Tag>,
-}
-#[derive(Deserialize)]
-struct Reply {
-    message: Message,
 }
 fn db(state: &Database) -> Result<Connection, String> {
     let c = Connection::open(&state.0).map_err(|e| e.to_string())?;
@@ -83,7 +80,7 @@ fn client() -> Result<Client, String> {
         .no_proxy()
         .redirect(Policy::none())
         .connect_timeout(Duration::from_secs(3))
-        .timeout(Duration::from_secs(180))
+        .read_timeout(Duration::from_secs(300))
         .build()
         .map_err(|e| e.to_string())
 }
@@ -118,7 +115,11 @@ async fn list_models() -> Result<Vec<String>, String> {
     tags(&client()?).await
 }
 #[tauri::command]
-async fn chat(model: String, messages: Vec<Message>) -> Result<String, String> {
+async fn chat(
+    model: String,
+    messages: Vec<Message>,
+    on_chunk: Channel<String>,
+) -> Result<String, String> {
     if !model_allowed(&model)
         || messages.is_empty()
         || messages.len() > 10
@@ -135,9 +136,33 @@ async fn chat(model: String, messages: Vec<Message>) -> Result<String, String> {
     if !tags(&c).await?.contains(&model) {
         return Err("Modèle local non détecté ou non autorisé.".into());
     }
-    let r=c.post("http://127.0.0.1:11434/api/chat").json(&serde_json::json!({"model":model,"messages":messages,"stream":false,"options":{"num_predict":2048}})).send().await.map_err(|e|e.to_string())?.error_for_status().map_err(|e|e.to_string())?;
-    let reply: Reply = r.json().await.map_err(|e| e.to_string())?;
-    Ok(reply.message.content)
+    let mut r = c
+        .post("http://127.0.0.1:11434/api/chat")
+        .json(&serde_json::json!({"model":model,"messages":messages,"stream":true,"options":{"num_predict":2048}}))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .error_for_status()
+        .map_err(|e| e.to_string())?;
+    let mut buf: Vec<u8> = Vec::new();
+    let mut full = String::new();
+    while let Some(chunk) = r.chunk().await.map_err(|e| e.to_string())? {
+        buf.extend_from_slice(&chunk);
+        for line in stream::drain_lines(&mut buf) {
+            if let Some(text) = stream::parse_line(&line)? {
+                full.push_str(&text);
+                on_chunk.send(text).map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    if let Some(text) = stream::parse_line(&buf)? {
+        full.push_str(&text);
+        on_chunk.send(text).map_err(|e| e.to_string())?;
+    }
+    if full.is_empty() {
+        return Err("Réponse vide du modèle.".into());
+    }
+    Ok(full)
 }
 fn valid_history(messages: &[Message]) -> bool {
     messages.len() <= 100

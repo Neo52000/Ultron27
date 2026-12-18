@@ -168,20 +168,43 @@ $('clear').onclick = () => {
 $('chat-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy || !invoke) return;
+  let userMsg = null,
+    assistant = null,
+    prompt = '';
   try {
-    const model = C.validateModel($('model').value),
-      prompt = C.validatePrompt($('prompt').value);
+    const model = C.validateModel($('model').value);
+    prompt = C.validatePrompt($('prompt').value);
     busy = true;
     sendState();
-    messages.push({ role: 'user', content: prompt });
+    userMsg = { role: 'user', content: prompt };
+    messages.push(userMsg);
+    const context = C.context(messages);
     renderMessages();
     $('prompt').value = '';
     notice('Génération locale en cours…');
-    const answer = await invoke('chat', { model, messages: C.context(messages) });
-    messages.push({ role: 'assistant', content: answer });
+    const channel = new window.__TAURI__.core.Channel();
+    channel.onmessage = (text) => {
+      if (!assistant) {
+        assistant = { role: 'assistant', content: '' };
+        messages.push(assistant);
+      }
+      assistant.content += text;
+      renderMessages();
+    };
+    const answer = await invoke('chat', { model, messages: context, onChunk: channel });
+    if (!assistant) {
+      assistant = { role: 'assistant', content: '' };
+      messages.push(assistant);
+    }
+    assistant.content = answer;
     renderMessages();
     notice('Réponse reçue.');
   } catch (err) {
+    if (userMsg) {
+      messages = messages.filter((m) => m !== userMsg && m !== assistant);
+      renderMessages();
+      $('prompt').value = prompt;
+    }
     notice(String(err));
   } finally {
     busy = false;
