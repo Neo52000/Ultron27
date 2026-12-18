@@ -9,6 +9,18 @@ let projects = [],
 const notice = (t) => {
   $('notice').textContent = t;
 };
+const orb = window.UltronOrb.create($('orb'), {
+  reduced: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+});
+let orbTimer = 0;
+function setOrb(state) {
+  clearTimeout(orbTimer);
+  orb.setState(state);
+  $('orb-label').textContent = window.UltronOrb.params(state).label;
+  if (state === 'error') orbTimer = setTimeout(() => setOrb('idle'), 2500);
+}
+orb.start();
+
 function el(tag, text) {
   const e = document.createElement(tag);
   e.textContent = text;
@@ -33,6 +45,7 @@ for (const [name, desc, status] of C.modules) {
   $('modules').append(card);
 }
 function renderProjects() {
+  if (typeof fillMemProjects === 'function') fillMemProjects();
   $('count').textContent = projects.length;
   $('projects-list').replaceChildren();
   for (const p of projects) {
@@ -182,8 +195,10 @@ $('chat-form').addEventListener('submit', async (e) => {
     renderMessages();
     $('prompt').value = '';
     notice('Génération locale en cours…');
+    setOrb('thinking');
     const channel = new window.__TAURI__.core.Channel();
     channel.onmessage = (text) => {
+      setOrb('speaking');
       if (!assistant) {
         assistant = { role: 'assistant', content: '' };
         messages.push(assistant);
@@ -199,12 +214,14 @@ $('chat-form').addEventListener('submit', async (e) => {
     assistant.content = answer;
     renderMessages();
     notice('Réponse reçue.');
+    setOrb('idle');
   } catch (err) {
     if (userMsg) {
       messages = messages.filter((m) => m !== userMsg && m !== assistant);
       renderMessages();
       $('prompt').value = prompt;
     }
+    setOrb('error');
     notice(String(err));
   } finally {
     busy = false;
@@ -272,6 +289,84 @@ $('audit-verify').onclick = async () => {
   try {
     const n = await invoke('verify_audit');
     notice('Journal intact : ' + n + ' entrée(s) vérifiée(s).');
+  } catch (e) {
+    notice(String(e));
+  }
+};
+const memSel = $('mem-project');
+function fillMemProjects() {
+  const keep = memSel.value;
+  memSel.replaceChildren(new Option('Choisir un projet', ''));
+  for (const p of projects) memSel.append(new Option(p.name, String(p.id)));
+  if ([...memSel.options].some((o) => o.value === keep)) memSel.value = keep;
+}
+async function loadMemories() {
+  const box = $('mem-list');
+  box.replaceChildren();
+  if (!invoke) {
+    box.textContent = 'Disponible dans l’application Windows.';
+    return;
+  }
+  const projectId = Number(memSel.value);
+  if (!projectId) return;
+  const q = $('mem-search').value.trim();
+  const list = q
+    ? await invoke('search_memories', { projectId, query: q })
+    : await invoke('list_memories', { projectId, limit: 50 });
+  if (!list.length) box.append(el('p', 'Aucun souvenir.'));
+  for (const m of list) {
+    const card = el('article', '');
+    const del = el('button', 'Supprimer');
+    del.onclick = async () => {
+      if (!confirm('Supprimer ce souvenir ?')) return;
+      try {
+        await invoke('delete_memory', { projectId, id: m.id });
+        await loadMemories();
+      } catch (e) {
+        notice(String(e));
+      }
+    };
+    card.append(
+      el('small', new Date(m.created_at * 1000).toLocaleString('fr-FR')),
+      el('p', m.content),
+      del,
+    );
+    box.append(card);
+  }
+}
+memSel.onchange = () => loadMemories().catch((e) => notice(String(e)));
+$('mem-search').onchange = () => loadMemories().catch((e) => notice(String(e)));
+$('mem-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!invoke) return;
+  const projectId = Number(memSel.value);
+  if (!projectId) {
+    notice('Choisis d’abord un projet.');
+    return;
+  }
+  try {
+    await invoke('add_memory', { projectId, content: $('mem-text').value });
+    $('mem-text').value = '';
+    notice('Souvenir enregistré.');
+    await loadMemories();
+  } catch (err) {
+    notice(String(err));
+  }
+});
+$('briefing-btn').onclick = async () => {
+  const box = $('briefing');
+  if (!invoke) {
+    box.textContent = 'Disponible dans l’application Windows.';
+    return;
+  }
+  try {
+    const b = await invoke('get_briefing');
+    const day = new Date().toLocaleDateString('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+    box.textContent = 'Briefing du ' + day + '\n' + b.text;
   } catch (e) {
     notice(String(e));
   }

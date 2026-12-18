@@ -1,0 +1,30 @@
+# État réel des fonctionnalités
+
+Règle : une fonction n'est « validée » que si elle a un test automatisé qui passe ET que le build Windows complet réussit. Une fonction qui dépend d'un micro, d'un écran ou d'Ollama réel reste « à valider sur ton PC » tant que je ne l'ai pas vue tourner. Dernière mise à jour : 2026-12-18.
+
+| Fonctionnalité demandée | Statut | Preuve | Reste à faire |
+|---|---|---|---|
+| Activation vocale « Ultron » ou « Jarvis » | Non commencée | Aucune | Entraîner un modèle openWakeWord ou utiliser une détection par petit Whisper (voir OPENULTRON-ANALYSE.md), mesurer les faux déclenchements |
+| Orbe holographique animée | Implémentée, validée par tests unitaires | 6 tests JS (géométrie, états, rendu sur canvas simulé), build réussi | Vérifier le rendu visuel et la fluidité sur ton PC |
+| Reconnaissance vocale locale en français | Non commencée | Aucune | Service Faster-Whisper multilingue, mesure de latence |
+| Identification vocale du propriétaire | Non commencée | Aucune | Empreinte vocale locale, seuil à calibrer avec ta voix (modèle sous licence CC BY 4.0) |
+| Synthèse vocale naturelle | Non commencée | Aucune | Piper ou Kokoro en local, licence à vérifier |
+| Compréhension multimodale de l'écran | Non commencée | Aucune | Capture d'écran locale et modèle de vision Ollama, avec permission et confirmation |
+| Contrôle sécurisé des applications Windows | Non commencé | Aucune | Permission dédiée, UI Automation, confirmation avant chaque action, liste blanche d'applications |
+| Ollama et modèles locaux | Implémentée, validée en build | Streaming, adresse locale seule, 11 tests de validation et de flux | Essai avec un vrai modèle installé |
+| Orchestration Claude Code et Codex | Non commencée | Aucune | File de tâches, permission agent_run, confirmation, plafond de dépense |
+| Mémoire persistante cloisonnée par projet | Implémentée, validée par tests | 7 tests Rust (cloisonnement, suppression croisée impossible, injection SQL, limites), build réussi | Vérifier l'interface dans l'application |
+| Briefing quotidien | Implémenté, validé par tests | 4 tests Rust, build réussi | Sources externes (agenda, courrier) volontairement absentes pour rester local |
+| Gestion centralisée des permissions | Implémentée, validée | 8 tests Rust, panneau dans l'onglet Sécurité | Ajouter les permissions des futurs modules |
+| Protection contre les dépenses non autorisées | Implémentée, validée par tests | 8 tests : budget nul par défaut, confirmation, plafond cumulé, adresses externes refusées | Brancher les futurs fournisseurs payants sur authorize() |
+| Distribution EXE et MSI | Validée | Build Windows réussi, artefacts produits | Signature du code (payante, non engagée) |
+| Distribution portable | Ajoutée, à valider | Étape de build ajoutée | Vérifier au prochain build que l'archive est produite |
+| Aucune régression | Contrôlée par tests | 55 tests Rust et 15 tests JS | Essai réel sur ton PC |
+
+## Contraintes de confidentialité appliquées dans le code
+
+- Seule l'adresse locale d'Ollama est joignable (contrôle centralisé, testé contre une quinzaine d'adresses piégées).
+- Budget par défaut : 0 centime. Toute dépense exige un budget fixé et une confirmation.
+- Le journal des actions ne contient jamais le texte des conversations.
+- La mémoire d'un projet est inaccessible depuis un autre projet.
+- Aucun téléchargement automatique de modèle.

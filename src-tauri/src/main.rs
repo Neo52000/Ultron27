@@ -8,7 +8,10 @@ use std::{
 };
 use tauri::{ipc::Channel, Manager, State};
 mod audit;
+mod briefing;
+mod memory;
 mod permissions;
+mod spend_guard;
 mod store;
 mod stream;
 mod validate;
@@ -16,6 +19,16 @@ use store::Project;
 use validate::{model_allowed, validate_chat, Message};
 
 struct Database(PathBuf);
+
+/// Point de passage unique vers Ollama : seule la machine locale est autorisée.
+fn ollama_url(path: &str) -> Result<String, String> {
+    let url = format!("http://127.0.0.1:11434{path}");
+    if spend_guard::endpoint_allowed(&url) {
+        Ok(url)
+    } else {
+        Err("Adresse non autorisée.".into())
+    }
+}
 
 fn now() -> i64 {
     SystemTime::now()
@@ -73,7 +86,7 @@ fn add_project(state: State<'_, Database>, name: String, note: String) -> Result
 fn delete_project(state: State<'_, Database>, id: i64) -> Result<(), String> {
     let c = db(&state)?;
     permissions::require(&c, "projects_write", false)?;
-    let r = store::delete_project(&c, id);
+    let r = store::delete_project(&c, id).and_then(|_| memory::purge_project(&c, id));
     log(
         &state,
         "projects_write",
@@ -94,7 +107,7 @@ fn client() -> Result<Client, String> {
 }
 async fn tags(c: &Client) -> Result<Vec<String>, String> {
     let r = c
-        .get("http://127.0.0.1:11434/api/tags")
+        .get(ollama_url("/api/tags")?)
         .send()
         .await
         .map_err(|_| "Ollama local indisponible. Démarrez Ollama.".to_string())?
@@ -144,7 +157,7 @@ async fn chat_inner(
         return Err("Modèle local non détecté ou non autorisé.".into());
     }
     let mut r = c
-        .post("http://127.0.0.1:11434/api/chat")
+        .post(ollama_url("/api/chat")?)
         .json(&serde_json::json!({"model":model,"messages":messages,"stream":true,"options":{"num_predict":2048}}))
         .send()
         .await
@@ -223,6 +236,70 @@ fn list_audit(state: State<'_, Database>, limit: usize) -> Result<Vec<audit::Ent
 fn verify_audit(state: State<'_, Database>) -> Result<usize, String> {
     audit::verify(&db(&state)?)
 }
+#[tauri::command]
+fn add_memory(state: State<'_, Database>, project_id: i64, content: String) -> Result<i64, String> {
+    let c = db(&state)?;
+    permissions::require(&c, "projects_write", false)?;
+    let r = memory::add(&c, project_id, &content, now());
+    log(
+        &state,
+        "projects_write",
+        "add_memory",
+        outcome(&r),
+        &format!("projet={project_id}"),
+    );
+    r
+}
+#[tauri::command]
+fn list_memories(
+    state: State<'_, Database>,
+    project_id: i64,
+    limit: usize,
+) -> Result<Vec<memory::Memory>, String> {
+    memory::list(&db(&state)?, project_id, limit)
+}
+#[tauri::command]
+fn search_memories(
+    state: State<'_, Database>,
+    project_id: i64,
+    query: String,
+) -> Result<Vec<memory::Memory>, String> {
+    memory::search(&db(&state)?, project_id, &query, 50)
+}
+#[tauri::command]
+fn delete_memory(state: State<'_, Database>, project_id: i64, id: i64) -> Result<(), String> {
+    let c = db(&state)?;
+    permissions::require(&c, "projects_write", false)?;
+    let r = memory::delete(&c, project_id, id);
+    log(
+        &state,
+        "projects_write",
+        "delete_memory",
+        outcome(&r),
+        &format!("projet={project_id}"),
+    );
+    r
+}
+#[tauri::command]
+fn get_briefing(state: State<'_, Database>) -> Result<briefing::Briefing, String> {
+    briefing::build(&db(&state)?, now())
+}
+#[tauri::command]
+fn get_budget(state: State<'_, Database>) -> Result<i64, String> {
+    spend_guard::budget_cents(&db(&state)?)
+}
+#[tauri::command]
+fn set_budget(state: State<'_, Database>, cents: i64, confirmed: bool) -> Result<(), String> {
+    let r = spend_guard::set_budget_cents(&db(&state)?, cents, confirmed);
+    log(
+        &state,
+        "budget",
+        "set_budget",
+        outcome(&r),
+        &format!("centimes={cents}"),
+    );
+    r
+}
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -233,6 +310,8 @@ fn main() {
             store::init(&c)?;
             permissions::init(&c)?;
             audit::init(&c)?;
+            spend_guard::init(&c)?;
+            memory::init(&c)?;
             app.manage(Database(file));
             Ok(())
         })
@@ -248,7 +327,14 @@ fn main() {
             list_permissions,
             set_permission,
             list_audit,
-            verify_audit
+            verify_audit,
+            add_memory,
+            list_memories,
+            search_memories,
+            delete_memory,
+            get_briefing,
+            get_budget,
+            set_budget
         ])
         .run(tauri::generate_context!())
         .expect("Impossible de démarrer ULTRON27");

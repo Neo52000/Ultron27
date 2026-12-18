@@ -15,8 +15,8 @@ Un assistant personnel local sous Windows 10/11 : vocal, multimodal, joignable d
 | Chat Ollama local en streaming | Fait, testé en build | Boucle locale uniquement, modèles cloud refusés |
 | Registre de projets, sauvegarde de conversation | Fait | SQLite, non chiffré |
 | Validation (Rust et JS) | Faite | Mêmes limites en UTF-16 des deux côtés |
-| Permissions, journal chaîné | Fait (cette étape) | Voir section 5 |
-| Tests | 35 tests Rust, 9 tests JS | Le Rust n'est pas testé sur de vrais fichiers Windows |
+| Permissions, journal chaîné, garde de dépenses, mémoire par projet, briefing, orbe | Fait | Voir section 5 et docs/ETAT-FONCTIONNALITES.md |
+| Tests | 55 tests Rust, 15 tests JS | Le Rust n'est pas testé sur de vrais fichiers Windows |
 | Voix, accès distant, état du PC, agents, domotique | Absents | Phases suivantes |
 
 ### Dépôts voisins (audités en lecture seule)

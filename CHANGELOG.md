@@ -2,6 +2,23 @@
 
 Journal des modifications d'ULTRON27, du plus récent au plus ancien. Chaque entrée indique le commit, ce qui a changé et ce qui reste non vérifié.
 
+## 2026-12-18 — Orbe, mémoire par projet, briefing, garde de dépenses (branche feat/memory-spend-briefing-orb)
+
+Modifié
+- Analyse d'OpenUltron : docs/OPENULTRON-ANALYSE.md. État réel des fonctions : docs/ETAT-FONCTIONNALITES.md.
+- spend_guard.rs : budget nul par défaut, confirmation, plafond cumulé, adresses locales seules (Ollama passe par un point unique de contrôle).
+- memory.rs : mémoire cloisonnée par projet, recherche, limites, purge à la suppression du projet.
+- briefing.rs : briefing local (projets, notes, actions et erreurs sur 24 h, budget, intégrité du journal).
+- orb.js : orbe holographique à cinq états, reliée au chat (réflexion, parole, erreur).
+- Interface : onglet Mémoire, bouton de briefing, orbe sur l'accueil.
+- windows.yml : produit aussi une archive portable.
+
+Vérifié
+- 55 tests Rust (compilés à part), 15 tests JS, formats Rust et JS, cohérence des identifiants HTML et JS.
+
+Non vérifié
+- Build Windows de cette branche, rendu visuel de l'orbe, interface réelle.
+
 ## 2026-12-18 — Permissions et journal des actions (branche feat/permissions-audit)
 
 Modifié

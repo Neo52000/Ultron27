@@ -24,11 +24,19 @@ jobs:
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - run: npm run build
+      - name: Version portable (exécutable seul, sans installation)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable | Out-Null
+          Copy-Item src-tauri/target/release/ultron27.exe portable/
+          Copy-Item README.md, CHANGELOG.md portable/
+          Compress-Archive -Path portable/* -DestinationPath ultron27-portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ultron27-windows-unsigned
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
+            ultron27-portable.zip
           if-no-files-found: error
           retention-days: 7
