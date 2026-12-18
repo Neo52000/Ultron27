@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('../app/core.js');
-test('15 modules, cinq prototypes',()=>{assert.equal(C.modules.length,15);assert.equal(C.modules.filter(x=>x[2]==='Prototype').length,5)});
+test('16 modules, cinq prototypes et un pilote',()=>{assert.equal(C.modules.length,16);assert.equal(C.modules.filter(x=>x[2]==='Prototype').length,5)});
 test('projet normalisé',()=>assert.deepEqual(C.validateProject('  Site  ',' test '),{name:'Site',note:'test'}));
 test('projet vide, trop long, types incorrects',()=>{for(const n of ['', ' ', 'x'.repeat(81),null])assert.throws(()=>C.validateProject(n));assert.throws(()=>C.validateProject('ok','x'.repeat(2001)))});
 test('instruction valide et bornée',()=>{assert.equal(C.validatePrompt('  Bonjour  '),'Bonjour');for(const s of [' ',null,'x'.repeat(12001)])assert.throws(()=>C.validatePrompt(s))});
