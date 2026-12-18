@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iI1u34NmoT4RcaVOxP4b8g/Soo+oPTISTPZCL8SBnqY='; style-src 'sha256-RJnfZXzhzUS9TqRRgLEYGValfJaoQW9YaXHwhhvymzQ='; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ULTRON27 · PC Intelligence</title><style>:root{color-scheme:dark;--bg:#0b111c;--panel:#131e30;--line:#25364c;--text:#e8f1fb;--muted:#a2b3c9;--cyan:#69e3d3;font-family:Segoe UI,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}aside{border-right:1px solid var(--line);padding:28px 20px;display:flex;flex-direction:column;gap:40px;background:#0e1725}.brand{display:flex;gap:12px;align-items:center}.brand strong{letter-spacing:.13em}.brand small,.asidefoot{display:block;color:var(--muted);font-size:11px;letter-spacing:.13em;margin-top:5px}.mark{background:#173c42;color:var(--cyan);font-weight:800;border:1px solid #3b827f;border-radius:12px;padding:12px 8px}nav{display:grid;gap:8px}button,input,textarea,select{font:inherit}button{border:1px solid var(--line);color:var(--text);background:#18263a;padding:11px 15px;border-radius:8px;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}button:hover,nav button.active{border-color:var(--cyan);color:var(--cyan)}button:disabled{opacity:.45;cursor:not-allowed}nav button{text-align:left;background:transparent;border-color:transparent}.asidefoot{margin-top:auto;line-height:2}main{padding:28px 42px;max-width:1500px;width:100%;margin:auto;align-self:start}header{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:12px;letter-spacing:.08em;border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:32px}.pill{border:1px solid var(--line);padding:7px 12px;border-radius:30px;color:var(--cyan)}.hero{background:radial-gradient(ellipse at 100% 0%,#1d4549,transparent 58%),linear-gradient(120deg,#17263b,#101a2b);border:1px solid var(--line);border-radius:18px;padding:32px;margin-bottom:22px}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--cyan)}h1{font-size:clamp(28px,4vw,47px);line-height:1.15;letter-spacing:-.04em;margin:12px 0}h1 em{font-style:normal;color:var(--cyan)}p{color:var(--muted);line-height:1.65}h2{font-size:18px;margin-top:28px}.primary{background:var(--cyan);color:#082023;font-weight:700;border-color:var(--cyan)}.primary:hover{color:#082023;background:#a0f4e8}.metrics,.modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.metrics article,.modules article,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;overflow-wrap:anywhere}.metrics strong{display:block;font-size:32px;margin:12px 0}.metrics small,.metrics span,.modules small{font-size:11px;color:var(--muted);letter-spacing:.06em}.modules article strong{display:block;margin:10px 0}.modules article p{font-size:13px;margin:4px 0 10px}.modules{margin-bottom:20px}.panel{margin:20px 0}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}form{display:grid;gap:12px}label{font-size:13px;color:var(--muted)}input,textarea,select{width:100%;background:#0b1422;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px}select{width:auto;max-width:100%}.messages{min-height:100px;max-height:420px;overflow:auto;margin:20px 0}.message{white-space:pre-wrap;padding:14px;margin:8px 0;border-radius:8px;background:#0d1726;overflow-wrap:anywhere}.message b{display:block;color:var(--cyan);margin-bottom:6px}footer{min-height:30px;color:var(--muted);font-size:13px}.view[hidden]{display:none}@media(max-width:850px){body{grid-template-columns:1fr}aside{padding:15px;gap:12px}nav{display:flex;flex-wrap:wrap}.asidefoot{display:none}main{padding:20px}.metrics,.modules{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:470px){.metrics,.modules{grid-template-columns:1fr}header{flex-wrap:wrap}.hero{padding:20px}}
+
+.intelligence-proof{font-weight:700;color:#facc75;letter-spacing:.04em}#intelligence-results[hidden]{display:none}#intelligence-protocol{overflow-wrap:anywhere;font-size:12px}#intelligence-quality{font-size:clamp(20px,2.4vw,27px)}#intelligence-file{max-width:100%}
+
+#pc-results[hidden],#pc-delta[hidden]{display:none}.pc-import{display:grid;gap:12px}.pc-check{display:flex;align-items:center;gap:8px}.pc-check input{width:auto}.pc-table{overflow:auto}.pc-table table{width:100%;border-collapse:collapse;font-size:13px}.pc-table th,.pc-table td{text-align:left;padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.pc-alerts{padding-left:20px}.pc-alerts li{margin:12px 0}.pc-alerts p{margin:4px 0}#pc-results .metrics strong{font-size:clamp(18px,2.4vw,27px)}
+.pc-heading,.pc-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pc-heading p,.pc-actions p{margin:4px 0}.pc-heading button{flex-shrink:0}
+.pc-import{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+.pc-import input{display:block;font-size:12px;margin-top:8px;max-width:100%;padding:10px}
+.pc-import label,.pc-import input,main{min-width:0}
+#pc-status,#pc-coverage,#pc-trend p,#pc-signal-count,#pc-inventory{font-size:13px;margin:12px 0 0}
+#pc-coverage{margin-bottom:16px}#pc .panel h2{margin:0 0 14px}#pc-trend[hidden],#pc [hidden]{display:none}
+#pc .pc-table table{font-variant-numeric:tabular-nums;min-width:350px}
+#pc-trend table{min-width:550px}#pc-trend tr:last-child td{color:var(--cyan)}
+#pc .metrics article{padding:16px}#pc .metrics strong{font-variant-numeric:tabular-nums}
+#pc li{line-height:1.55}.pc-alerts{list-style:none;padding-left:0}.pc-alerts li{border-left:3px solid var(--line);padding-left:12px}
+.pc-alerts li.warning{border-color:#facc75}.pc-alerts li.high{border-color:#ff847e}.pc-alerts p{font-size:14px}
+#pc-rollback{color:var(--cyan)}#pc-plan{margin-left:4px}#pc button:focus-visible,#pc input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(min-width:1200px){#pc .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1050px){.pc-import{grid-template-columns:1fr}#pc-plan{margin:6px 0 0}}
+.pc-orb{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:15px;margin-top:20px;min-height:235px;padding:12px 20px;border-radius:15px;background:radial-gradient(ellipse at 30% 50%,#102d48,#0a1424 67%);border:1px solid var(--line);color:#72ebec}
+.pc-orb svg{width:min(330px,100%);height:auto}.pc-orb>div{max-width:380px;flex:1 1 200px}
+.pc-orb h2{color:inherit;margin:12px 0;font-size:clamp(20px,2.4vw,27px)}.pc-orb p{margin:0}
+.pc-orb.warning{color:#fbc776}.pc-orb.high{color:#ff8784}.pc-orb.info{color:#9bc9ff}
+@media(prefers-reduced-motion:no-preference){
+ .pc-orb:not([hidden]) .pc-nucleus{animation:pc-breathe 1.8s ease-in-out 2}
+ .pc-orb.busy .pc-orbit{animation:pc-rotate 2.2s linear 2}
+ @keyframes pc-breathe{50%{transform:scale(.94);opacity:.84}}
+ @keyframes pc-rotate{to{transform:rotate(360deg)}}
+}
+
+body{display:block}main{max-width:1280px;margin:auto;padding:clamp(16px,4vw,48px)}</style></head><body><main><section id="pc">
+<div class="pc-heading"><div><div class="eyebrow">ULTRON27 &nbsp; / &nbsp; DIAGNOSTIC LOCAL</div>
+<h1>PC <em>Intelligence</em></h1>
+<p>Analyse en lecture seule. Aucun envoi réseau ni modification du système.</p></div>
+<div class="toolbar"><button type="button" id="pc-toggle" aria-controls="pc-orb" aria-expanded="false">Afficher l’orbe</button>
+<button type="button" class="primary" id="pc-demo">Voir la démonstration</button></div></div>
+<div class="pc-orb" id="pc-orb" hidden>
+<svg viewBox="0 0 360 260" role="img" aria-label="Orbe de diagnostic ULTRON27" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="u-halo"><stop offset="0" stop-color="#7fffea" stop-opacity=".48"/><stop offset=".52" stop-color="#00b8dd" stop-opacity=".15"/><stop offset="1" stop-color="#1391ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="u-core" cx="38%" cy="28%" r="74%"><stop stop-color="#c1ffff"/><stop offset=".21" stop-color="#60f1ed"/><stop offset=".58" stop-color="#1468ad"/><stop offset=".86" stop-color="#081f46"/><stop offset="1" stop-color="#19c2ca"/></radialGradient>
+<linearGradient id="u-ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#94f9fa"/><stop offset=".55" stop-color="#168cd8"/><stop offset="1" stop-color="#55f2c2"/></linearGradient>
+</defs>
+<g transform="translate(180 130)">
+<circle r="130" fill="url(#u-halo)"/>
+<g stroke="currentColor">
+<circle r="116" stroke-dasharray="1 5" stroke-width="4" opacity=".45"/>
+<circle r="109" stroke-width="2.5" stroke-dasharray="108 22 17 33 90 18 2 15 31 12 50 22 12 6 24 11 27 19 2 25 12 16 15 6 66 44"/>
+<circle r="101" stroke-width=".7" stroke-dasharray="93 4 22 36 48 14" opacity=".75"/>
+<path d="M-158 0h36m244 0h36M-4 -123h8M-4 123h8" stroke-width="1.25"/>
+<circle cx="-160" r="2" fill="currentColor"/><circle cx="160" r="2" fill="currentColor"/>
+</g>
+<g class="pc-orbit" stroke="url(#u-ring)">
+<ellipse rx="146" ry="32" transform="rotate(-22)" stroke-width=".8"/>
+<ellipse rx="131" ry="44" transform="rotate(29)" stroke-dasharray="3 5"/>
+<ellipse rx="71" ry="94" transform="rotate(31)" opacity=".7"/>
+<ellipse rx="67" ry="94" transform="rotate(-39)" opacity=".65"/>
+<circle r="86" stroke-width="6" stroke-dasharray="1 4"/>
+<circle r="79" opacity=".6"/><circle r="77" stroke-dasharray="1 3"/>
+</g>
+<g class="pc-nucleus">
+<circle r="68" fill="url(#u-core)" stroke="#81f6fc"/>
+<g stroke="#c8ffff" stroke-width=".55" opacity=".63" transform="rotate(-25)">
+<ellipse rx="67" ry="16"/><ellipse rx="67" ry="28"/><ellipse rx="67" ry="44"/>
+<ellipse rx="67" ry="57"/><ellipse rx="54" ry="67"/><ellipse rx="35" ry="67"/><ellipse rx="15" ry="67"/>
+</g>
+<circle r="55" fill="url(#u-halo)"/>
+<circle r="32" fill="#041a30" stroke="#81f6fc" stroke-width="1.2"/>
+<circle r="27" stroke="#53e9ed" stroke-dasharray="1 3"/>
+<path d="M-19 -7V2a5 5 0 0 0 10 0V-7M-5 -3c0 -6 10 -6 10 0c0 3 -6 5 -10 10H5M9 -7h11L12 7" stroke="#e0ffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></svg>
+<div><div class="eyebrow">ULTRON27 &nbsp; / &nbsp; ÉTAT DU DIAGNOSTIC</div><h2 id="pc-orb-label">En attente d’un relevé</h2><p id="pc-orb-detail">L’orbe réagit aux relevés importés. Aucun microphone actif.</p></div></div>
+<div class="panel">
+<div class="pc-import">
+<label>Relevé actuel<input id="pc-current" type="file" accept=".json,application/json"></label>
+<label>Relevé avant optimisation<input id="pc-before" type="file" accept=".json,application/json"></label>
+<label>Historique local · 2 à 6 fichiers<input id="pc-series" type="file" multiple accept=".json,application/json"></label>
+</div>
+<div class="pc-actions"><label class="pc-check"><input id="pc-attest" type="checkbox" disabled> Je confirme que les relevés concernent le même PC et une charge comparable.</label><button type="button" id="pc-clear">Effacer de l’écran</button></div>
+<p id="pc-status" role="status">Aucun relevé chargé. Choisissez un fichier JSON ou essayez la démonstration.</p></div>
+<div id="pc-results" hidden>
+<div class="pc-actions"><p id="pc-source" data-pc-value class="intelligence-proof">—</p><p id="pc-date" data-pc-value>—</p></div>
+<p id="pc-coverage" data-pc-value>—</p>
+<div id="pc-trend" class="panel pc-table" hidden><h2>Évolution de la session</h2>
+<table><thead><tr><th>Heure locale</th><th>CPU</th><th>RAM</th><th>GPU</th><th>TCP hors boucle locale</th><th>Signaux</th></tr></thead><tbody id="pc-trend-rows"></tbody></table>
+<p>Chaque ligne représente un relevé. Les variations seules ne démontrent aucun gain.</p></div>
+<div class="metrics"><article><small>CPU</small><strong id="pc-cpu" data-pc-value>—</strong><span>Charge instantanée</span></article><article><small>GPU</small><strong id="pc-gpu" data-pc-value>—</strong><span>Moteur le plus sollicité</span></article><article><small>RAM</small><strong id="pc-ram" data-pc-value>—</strong><span>Utilisée / totale</span></article><article><small>DISQUE</small><strong id="pc-disk" data-pc-value>—</strong><span>Compteur activité</span></article><article><small>TEMPÉRATURE</small><strong id="pc-thermal" data-pc-value>—</strong><span>Zone ACPI, pas CPU/GPU</span></article><article><small>RÉSEAU</small><strong id="pc-network" data-pc-value>—</strong><span>Pics par interface</span></article><article><small>DEV / IA</small><strong id="pc-dev" data-pc-value>—</strong><span>Mémoire des processus reconnus</span></article><article><small>TCP</small><strong id="pc-tcp" data-pc-value>—</strong><span>Connexions hors boucle locale</span></article><article><small>CORRECTIFS</small><strong id="pc-update" data-pc-value>—</strong><span>Âge du dernier hotfix CBS</span></article><article><small>SAUVEGARDE</small><strong id="pc-backup" data-pc-value>—</strong><span>Âge du dernier événement, pas preuve de succès</span></article><article><small>DEFENDER</small><strong id="pc-protection" data-pc-value>—</strong><span>Protection temps réel déclarée</span></article><article><small>COÛT DE COLLECTE</small><strong id="pc-collector" data-pc-value>—</strong><span>Durée, pas charge CPU mesurée</span></article></div><div class="panel"><h2>Signaux à vérifier</h2><p id="pc-signal-count" data-pc-value></p><ul id="pc-alerts" class="pc-alerts"></ul></div><div id="pc-delta" hidden><div class="panel pc-table"><h2>Écarts après − avant (pas de causalité démontrée)</h2><table><thead><tr><th scope="col">Indicateur</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Écart</th></tr></thead><tbody id="pc-delta-rows"></tbody></table></div></div><div class="panel"><h2>Préparer une optimisation</h2><label>Plan local <select id="pc-plan"><option value="dev-memory">Mémoire des outils de développement</option><option value="engine-concurrency">Parallélisme du moteur IA</option><option value="startup-review">Démarrage</option><option value="storage-review">Stockage</option></select></label>
+<ol id="pc-steps"></ol><p id="pc-rollback" data-pc-value></p>
+<p>Aucune modification automatique. Après autorisation, reprendre une mesure sous charge comparable et importer les deux relevés.</p></div>
+<div class="panel pc-table"><h2>Processus — principaux usages de RAM</h2><p id="pc-inventory" data-pc-value></p><table><thead><tr><th scope="col">Processus</th><th scope="col">PID</th><th scope="col">Mémoire</th></tr></thead><tbody id="pc-processes"></tbody></table></div><div class="panel pc-table"><h2>Démarrage — sélection limitée</h2><table><thead><tr><th scope="col">Programme</th></tr></thead><tbody id="pc-startup"></tbody></table></div><div class="panel pc-table"><h2>Stockage local</h2><table><thead><tr><th scope="col">Volume</th><th scope="col">Capacité</th><th scope="col">Libre</th></tr></thead><tbody id="pc-disks"></tbody></table></div><div class="panel pc-table"><h2>Disques physiques — compteurs disponibles</h2><table><thead><tr><th scope="col">Disque</th><th scope="col">Type</th><th scope="col">État</th><th scope="col">Usure</th><th scope="col">Température</th></tr></thead><tbody id="pc-physical"></tbody></table></div></div></section><footer>ULTRON27 · Pilote portable 0.3.0-rc1 · Lecture seule · Aucun envoi réseau</footer></main><script>(function(root){
+'use strict';
+const keys=['cpuPercent','gpuEnginePeakPercent','ramTotalMiB','ramUsedMiB','diskBusyPercent','networkPeakRxBytesSec','networkPeakTxBytesSec','thermalZoneMaxC','processCount','startupCount','tcpEstablished','tcpNonLoopback','tcpWildcardListeners','devWorkingMiB','lastHotfixDays','rebootPending','backupEventDays','defenderRealTime','defenderActiveThreats'];
+const cap=Number.MAX_SAFE_INTEGER;
+const range={cpuPercent:[0,100],gpuEnginePeakPercent:[0,100],ramTotalMiB:[1,cap],ramUsedMiB:[0,cap],diskBusyPercent:[0,100],networkPeakRxBytesSec:[0,cap],networkPeakTxBytesSec:[0,cap],thermalZoneMaxC:[-20,130],processCount:[0,10000],startupCount:[0,10000],tcpEstablished:[0,10000],tcpNonLoopback:[0,10000],tcpWildcardListeners:[0,10000],devWorkingMiB:[0,cap],lastHotfixDays:[0,36500],backupEventDays:[0,36500],defenderActiveThreats:[0,10000]};
+const bools=new Set(['rebootPending','defenderRealTime']);
+const counts=new Set(['processCount','startupCount','tcpEstablished','tcpNonLoopback','tcpWildcardListeners','defenderActiveThreats']);
+const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join('|')===[...k].sort().join('|');
+const num=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
+const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
+const label=s=>typeof s==='string'&&s.trim().length>0&&s.length<=100&&!/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(s);
+const iso=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
+function rows(v,max,validate){if(v===null)return null;if(!Array.isArray(v)||v.length>max||Array.from(v).some(x=>!validate(x)))throw Error('Invalid bounded inventory');return v.map(x=>({...x}));}
+function validateSnapshot(s){
+  if(!exact(s,['schema','source','capturedAt','collectorMs','metrics','processes','startup','drives','physical'])||s.schema!==1||!['windows-local','synthetic'].includes(s.source)||!iso(s.capturedAt)||!int(s.collectorMs,0,600000)||!exact(s.metrics,keys))throw Error('Invalid PC snapshot');
+  const metrics={};
+  for(const k of keys){const v=s.metrics[k];if(v!==null&&(bools.has(k)?typeof v!=='boolean':!(counts.has(k)?int:num)(v,...range[k])))throw Error('Invalid metric');metrics[k]=v;}
+  if(metrics.ramTotalMiB!==null&&metrics.ramUsedMiB!==null&&metrics.ramUsedMiB>metrics.ramTotalMiB)throw Error('Invalid memory');
+  if(metrics.tcpNonLoopback!==null&&metrics.tcpEstablished!==null&&metrics.tcpNonLoopback>metrics.tcpEstablished)throw Error('Invalid connection count');
+  const processes=rows(s.processes,12,x=>exact(x,['name','pid','workingMiB'])&&label(x.name)&&int(x.pid,0,4294967295)&&num(x.workingMiB,0,cap));
+  const startup=rows(s.startup,20,x=>exact(x,['name'])&&label(x.name));
+  const drives=rows(s.drives,26,x=>exact(x,['drive','totalGiB','freeGiB'])&&typeof x.drive==='string'&&/^[A-Z]:$/.test(x.drive)&&num(x.totalGiB,0,cap)&&num(x.freeGiB,0,x.totalGiB));
+  const physical=rows(s.physical,16,x=>exact(x,['index','media','health','wearPercent','temperatureC'])&&int(x.index,1,16)&&['SSD','HDD','SCM','unknown'].includes(x.media)&&['healthy','warning','unhealthy','unknown'].includes(x.health)&&(x.wearPercent===null||num(x.wearPercent,0,100))&&(x.temperatureC===null||num(x.temperatureC,-20,130)));
+  if(processes&&new Set(processes.map(x=>x.pid)).size!==processes.length)throw Error('Duplicate process rows');
+  if(processes&&metrics.processCount!==null&&processes.length>metrics.processCount||startup&&metrics.startupCount!==null&&startup.length>metrics.startupCount)throw Error('Inconsistent inventory');
+  if(drives&&new Set(drives.map(x=>x.drive)).size!==drives.length||physical&&new Set(physical.map(x=>x.index)).size!==physical.length)throw Error('Duplicate device rows');
+  return {schema:1,source:s.source,capturedAt:s.capturedAt,collectorMs:s.collectorMs,metrics,processes,startup,drives,physical};
+}
+function signalList(s){
+  const m=s.metrics,alerts=[];
+  function add(code,severity,title,action){alerts.push({code,severity,title,action});}
+  const ram=m.ramTotalMiB&&m.ramUsedMiB!==null?100*m.ramUsedMiB/m.ramTotalMiB:null;
+  if(![m.cpuPercent,m.ramUsedMiB,m.diskBusyPercent,m.gpuEnginePeakPercent].some(Number.isFinite))add('coverage-low','warning','Mesures de performance indisponibles','Vérifier les compteurs Windows et les droits en lecture. Aucun bilan de performance fiable.');
+  if(m.cpuPercent!==null&&m.cpuPercent>=85)add('cpu-high','warning','Charge CPU élevée','Relever une seconde mesure sous charge comparable ; examiner les processus, sans les arrêter.');
+  if(ram!==null&&ram>=85)add('ram-high','warning','Pression mémoire possible','Comparer les usages IDE et IA ; enregistrer le travail avant toute fermeture.');
+  if(m.gpuEnginePeakPercent!==null&&m.gpuEnginePeakPercent>=95)add('gpu-engine-high','info','Un moteur GPU très sollicité','Vérifier la charge en cours ; ce compteur n’est pas une utilisation GPU globale.');
+  if(m.diskBusyPercent!==null&&m.diskBusyPercent>=90)add('disk-busy','warning','Activité disque élevée','Confirmer sur plusieurs relevés ; vérifier les opérations en cours.');
+  if(s.drives?.some(d=>d.totalGiB>0&&d.freeGiB/d.totalGiB<0.1))add('disk-space-low','warning','Volume avec moins de 10 % libres','Analyser un dossier local autorisé ; aucun effacement automatique.');
+  if(m.thermalZoneMaxC!==null&&m.thermalZoneMaxC>=85)add('thermal-zone-high','warning','Zone thermique ACPI élevée','Confirmer avec un capteur matériel adapté ; cette mesure ne prouve pas une température CPU/GPU.');
+  if(s.physical?.some(d=>d.health==='unhealthy'||d.health==='warning'))add('disk-health','warning','État de disque à vérifier','Contrôler le disque avec les outils Windows et vérifier la restaurabilité des sauvegardes.');
+  if(s.physical?.some(d=>d.wearPercent!==null&&d.wearPercent>=80))add('disk-wear','warning','Usure signalée par un pilote de stockage','Vérifier la signification du compteur et la sauvegarde, sans intervention automatique.');
+  if(s.physical?.some(d=>d.temperatureC!==null&&d.temperatureC>=70))add('disk-temperature','warning','Température de stockage élevée','Contrôler le seuil du constructeur et confirmer la mesure avant intervention.');
+  if(m.tcpWildcardListeners!==null&&m.tcpWildcardListeners>0)add('listener-review','info','Écoutes TCP sur toutes les interfaces','Vérifier les applications et les règles de pare-feu localement ; ne constitue pas un indice de compromission.');
+  if(m.defenderActiveThreats!==null&&m.defenderActiveThreats>0)add('defender-reported','high','Defender signale une menace active','Consulter Sécurité Windows pour confirmer ; ne pas supprimer, isoler ou neutraliser un processus depuis ULTRON27.');
+  if(m.defenderRealTime===false)add('defender-review','info','Protection en temps réel Defender non indiquée active','Vérifier la protection effective (un autre antivirus peut être actif).');
+  if(m.rebootPending===true)add('reboot-review','info','Redémarrage potentiellement requis','Planifier et autoriser manuellement après sauvegarde du travail.');
+  if(m.lastHotfixDays!==null&&m.lastHotfixDays>45)add('update-review','info','Dernier correctif CBS recensé ancien','Vérifier Windows Update manuellement ; le relevé CBS est incomplet.');
+  if(m.backupEventDays===null||m.backupEventDays>7)add('backup-review','info','Sauvegarde non attestée par ce relevé','Consulter le logiciel de sauvegarde et réaliser une vérification de restauration autorisée.');
+  return alerts;
+}
+function sameSession(a,b,confirmed){
+  const gap=Date.parse(b.capturedAt)-Date.parse(a.capturedAt);
+  const x=a.metrics.ramTotalMiB,y=b.metrics.ramTotalMiB;
+  return confirmed===true&&a.source===b.source&&gap>=30000&&gap<=86400000&&(x===null||y===null||x===y);
+}
+function analyze(snapshot,previous=null,{sameDeviceConfirmed=false}={}){
+  const s=validateSnapshot(snapshot),p=previous===null?null:validateSnapshot(previous);
+  if(p&&!sameSession(p,s,sameDeviceConfirmed))throw Error('Comparable snapshots and device confirmation required');
+  const former=p?new Set(signalList(p).map(a=>a.code)):new Set(),alerts=signalList(s).map(a=>({...a,evidence:s.source==='synthetic'?'simulation':former.has(a.code)?'signal-repeat-not-diagnosis':'signal-to-verify'}));
+  if(p&&s.metrics.tcpNonLoopback!==null&&p.metrics.tcpNonLoopback!==null&&s.metrics.tcpNonLoopback>=Math.max(p.metrics.tcpNonLoopback*2,p.metrics.tcpNonLoopback+20)){
+    alerts.push({code:'tcp-change',severity:'info',title:'Hausse des connexions TCP hors boucle locale',action:'Relever une troisième mesure et identifier les applications propriétaires dans le Moniteur de ressources ; aucune réputation de destination vérifiée.',evidence:s.source==='synthetic'?'simulation':'signal-to-verify'});
+  }
+  return {schema:1,type:'ultron27-pc-report',snapshot:s,alerts,policy:{readOnly:true,modificationsAuthorized:false,networkLookup:false,modelCalls:0},measurementStatus:s.source==='synthetic'?'simulation':'local-source-declared-not-authenticated'};
+}
+function compare(before,after,{sameDeviceConfirmed=false,comparableWorkloadConfirmed=false}={}){
+  const a=validateSnapshot(before),b=validateSnapshot(after);
+  if(comparableWorkloadConfirmed!==true||!sameSession(a,b,sameDeviceConfirmed))throw Error('Comparable ordered snapshots required');
+  const delta={};
+  for(const k of ['cpuPercent','ramUsedMiB','gpuEnginePeakPercent','diskBusyPercent','devWorkingMiB','tcpNonLoopback','collectorMs']){
+    const x=k==='collectorMs'?a.collectorMs:a.metrics[k],y=k==='collectorMs'?b.collectorMs:b.metrics[k];delta[k]=x===null||y===null?null:y-x;
+  }
+  if(!['cpuPercent','ramUsedMiB','gpuEnginePeakPercent','diskBusyPercent','devWorkingMiB'].some(k=>delta[k]!==null))throw Error('No common performance metric');
+  return {source:a.source,before:a.capturedAt,after:b.capturedAt,delta,causalGainProven:false,modificationsAuthorized:false};
+}
+const plans=Object.freeze({
+  'dev-memory':{title:'Réduire la pression des outils IA et développement',steps:['Enregistrer les travaux. Examiner les processus de développement affichés et ne fermer manuellement que ses applications connues et inutilisées.','Ne pas arrêter un processus système, antivirus, serveur de production, sauvegarde ou service Windows.'],rollback:'Relancer uniquement les applications utilisateur fermées, récupérer le travail sauvegardé.'},
+  'engine-concurrency':{title:'Adapter le parallélisme du moteur local',steps:['Vérifier la documentation de la version et noter le réglage exact actuel.','Proposer un réglage compatible avec le matériel ; ne l’appliquer manuellement qu’après autorisation et sauvegarde de la configuration.'],rollback:'Restaurer le réglage précédent à partir de la sauvegarde vérifiée ; redémarrage du moteur uniquement après accord.'},
+  'startup-review':{title:'Examiner les programmes de démarrage',steps:['Identifier l’éditeur, la fonction et l’impact via les outils Windows.','Ne jamais désactiver un service, un outil de chiffrement, de sécurité, de sauvegarde ou un programme inconnu. Une proposition doit rester individuelle.'],rollback:'Si un programme utilisateur a été désactivé manuellement avec accord, rétablir son état relevé avant.'},
+  'storage-review':{title:'Analyser le stockage',steps:['Choisir un dossier local hors synchronisation, examiner les doublons potentiels et les fichiers volumineux.','Aucun effacement automatique ; les données et le système restent intacts. Ne pas supprimer sans sauvegarde restaurable et décision explicite.'],rollback:'Aucune modification dans ce plan. Un effacement irréversible est interdit au pilote.'}
+});
+function optimizationPlan(snapshot,action){
+  const before=validateSnapshot(snapshot);
+  if(!Object.hasOwn(plans,action))throw Error('Unsupported optimization');
+  return {action,title:plans[action].title,steps:[...plans[action].steps],rollback:plans[action].rollback,beforeCapturedAt:before.capturedAt,source:before.source,afterRequired:true,comparableWorkloadRequired:true,authorizationRequired:true,criticalServicesProtected:'no-mutation-command-exists',executionAuthorized:false};
+}
+function alertTransitions(previous,current){
+  // Local WATCHTOWER-style vocabulary: one notification on change, no duplicate events on repeats.
+  // Disappearance is NOT resolution; data may be unavailable.
+  const a=new Set(previous.map(x=>x.code)),b=new Set(current.map(x=>x.code)),events=[];
+  for(const code of b)if(!a.has(code))events.push({domain:'pc',code,transition:'new-signal',scope:'local-only'});
+  for(const code of a)if(!b.has(code))events.push({domain:'pc',code,transition:'not-observed',scope:'local-only'});
+  return events;
+}
+// A spike followed by another high count is worth checking, never a verdict on a peer.
+function analyzeSeries(input,{sameDeviceConfirmed=false}={}){
+  if(sameDeviceConfirmed!==true||!Array.isArray(input)||input.length<2||input.length>6)throw Error('Bounded, confirmed PC session required');
+  const snapshots=Array.from(input,validateSnapshot);
+  const knownRam=new Set(snapshots.map(s=>s.metrics.ramTotalMiB).filter(x=>x!==null));
+  if(knownRam.size>1||!sameSession(snapshots[0],snapshots.at(-1),true))throw Error('Incompatible PC session');
+  let prior=[],threshold=null;
+  return snapshots.map((s,i)=>{
+    const report=analyze(s,snapshots[i-1]??null,{sameDeviceConfirmed:true});
+    const tcp=s.metrics.tcpNonLoopback;
+    if(threshold!==null&&tcp!==null&&tcp>=threshold){
+      report.alerts=report.alerts.filter(a=>a.code!=='tcp-change');
+      report.alerts.push({code:'tcp-change',severity:'warning',title:'Hausse TCP toujours visible',action:'Contrôler les applications dans le Moniteur de ressources. La persistance du volume ne prouve aucune intrusion.',evidence:s.source==='synthetic'?'simulation':'signal-repeat-not-diagnosis'});
+    }else if(report.alerts.some(a=>a.code==='tcp-change')){
+      const base=snapshots[i-1].metrics.tcpNonLoopback;
+      threshold=Math.max(base*2,base+20);
+    }else threshold=null;
+    const events=alertTransitions(prior,report.alerts);
+    prior=report.alerts;
+    return {...report,events};
+  });
+}
+const api={analyzeSeries,validateSnapshot,analyze,compare,optimizationPlan,alertTransitions,keys};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UltronPCModel=api;
+})(globalThis);
+
+'use strict';
+(function(){
+  const $=id=>document.getElementById(id),api=window.UltronPCModel;
+  let current=null,before=null,sequence=null,demo=false;
+  const revision={current:0,before:0,series:0};
+  const consent=$('pc-attest');
+  const fmt=(n,d=1)=>n===null||n===undefined?'Indisponible':n.toLocaleString('fr-FR',{maximumFractionDigits:d});
+  const unit=(n,u)=>n===null||n===undefined?'Indisponible':fmt(n)+' '+u;
+  function set(id,value){$(id).textContent=value;}
+  function orb(state,label,detail){
+    $('pc-orb').className='pc-orb '+state;
+    set('pc-orb-label',label);set('pc-orb-detail',detail);
+  }
+  $('pc-toggle').addEventListener('click',()=>{
+    const el=$('pc-orb');el.hidden=!el.hidden;
+    $('pc-toggle').setAttribute('aria-expanded',String(!el.hidden));
+    set('pc-toggle',el.hidden?'Afficher l’orbe':'Masquer l’orbe');
+  });
+  function table(id,rows,labels){
+    const body=$(id);body.replaceChildren();
+    if(rows===null||rows.length===0){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=labels.length;td.textContent=rows===null?'Donnée indisponible':'Aucune entrée recensée';tr.append(td);body.append(tr);return;}
+    for(const row of rows){const tr=document.createElement('tr');for(const val of labels.map(f=>f(row))){const td=document.createElement('td');td.textContent=String(val);tr.append(td);}body.append(tr);}
+  }
+  function reset(){
+    orb('idle','En attente d’un relevé','L’orbe réagit aux relevés importés. Aucun microphone actif.');
+    $('pc-results').hidden=true;$('pc-delta').hidden=true;$('pc-trend').hidden=true;
+    $('pc-results').querySelectorAll('[data-pc-value]').forEach(x=>x.textContent='—');
+    for(const id of ['pc-processes','pc-startup','pc-disks','pc-physical','pc-alerts','pc-delta-rows','pc-trend-rows','pc-steps'])$(id).replaceChildren();
+  }
+  function showPlan(){
+    if(!current)return;
+    const plan=api.optimizationPlan(current,$('pc-plan').value||'dev-memory');
+    const steps=$('pc-steps');steps.replaceChildren();
+    for(const text of plan.steps){
+      const li=document.createElement('li');li.textContent=text;steps.append(li);
+    }
+    set('pc-rollback','Retour arrière — '+plan.rollback);
+  }
+  function render(){
+    reset();
+    consent.disabled=demo||!before||!current;
+    if(!current)return;
+    const m=current.metrics;
+    set('pc-source',current.source==='synthetic'?'SIMULATION — aucune mesure réelle':'RELEVÉ LOCAL DÉCLARÉ — non authentifié');
+    showPlan();
+    set('pc-coverage',Object.values(m).filter(x=>x!==null).length+' indicateurs disponibles sur '+api.keys.length+'. Les valeurs manquantes restent inconnues.');
+    set('pc-inventory','Processus recensés · '+fmt(m.processCount,0)+'    /    Programmes au démarrage · '+fmt(m.startupCount,0));
+    set('pc-date',new Date(current.capturedAt).toLocaleString('fr-FR'));
+    set('pc-cpu',unit(m.cpuPercent,'%'));set('pc-gpu',unit(m.gpuEnginePeakPercent,'%'));
+    set('pc-ram',m.ramUsedMiB!==null&&m.ramTotalMiB!==null?fmt(m.ramUsedMiB/1024)+' / '+fmt(m.ramTotalMiB/1024)+' Gio':'Indisponible');
+    set('pc-disk',unit(m.diskBusyPercent,'%'));set('pc-thermal',unit(m.thermalZoneMaxC,'°C'));set('pc-network',m.networkPeakRxBytesSec!==null&&m.networkPeakTxBytesSec!==null?fmt(m.networkPeakRxBytesSec/1024)+' ↓ / '+fmt(m.networkPeakTxBytesSec/1024)+' ↑ Kio/s':'Indisponible');
+    set('pc-dev',unit(m.devWorkingMiB,'Mio'));set('pc-tcp',fmt(m.tcpNonLoopback,0));set('pc-update',unit(m.lastHotfixDays,'jours'));set('pc-backup',unit(m.backupEventDays,'jours'));
+    set('pc-protection',m.defenderRealTime===null?'Indisponible':m.defenderRealTime?'Active selon Defender':'Non indiquée active');
+    set('pc-collector',unit(current.collectorMs,'ms'));
+    table('pc-processes',current.processes,[x=>x.name,x=>x.pid,x=>unit(x.workingMiB,'Mio')]);
+    table('pc-startup',current.startup,[x=>x.name]);
+    table('pc-disks',current.drives,[x=>x.drive,x=>unit(x.totalGiB,'Gio'),x=>unit(x.freeGiB,'Gio')]);
+    const health={healthy:'Sain déclaré',warning:'À examiner',unhealthy:'Dégradé',unknown:'Indisponible'};
+    table('pc-physical',current.physical,[x=>x.index,x=>x.media==='unknown'?'Indisponible':x.media,x=>health[x.health],x=>unit(x.wearPercent,'%'),x=>unit(x.temperatureC,'°C')]);
+    let report=api.analyze(current);
+    if(before&&(demo||consent.checked)){
+      try{
+        const reports=api.analyzeSeries(sequence||[before,current],{sameDeviceConfirmed:true});
+        report=reports.at(-1);
+        table('pc-trend-rows',reports,[
+          r=>new Date(r.snapshot.capturedAt).toLocaleString('fr-FR'),
+          r=>unit(r.snapshot.metrics.cpuPercent,'%'),r=>unit(r.snapshot.metrics.ramUsedMiB,'Mio'),
+          r=>unit(r.snapshot.metrics.gpuEnginePeakPercent,'%'),r=>fmt(r.snapshot.metrics.tcpNonLoopback,0),
+          r=>r.alerts.length
+        ]);
+        $('pc-trend').hidden=false;
+        const c=api.compare(before,current,{sameDeviceConfirmed:true,comparableWorkloadConfirmed:true});
+        const names={cpuPercent:'CPU (points)',ramUsedMiB:'RAM (Mio)',gpuEnginePeakPercent:'Moteur GPU (points)',diskBusyPercent:'Disque (points)',devWorkingMiB:'Outils dev/IA (Mio)',tcpNonLoopback:'Connexions TCP',collectorMs:'Collecte (ms)'};
+        const read=(s,k)=>k==='collectorMs'?s.collectorMs:s.metrics[k];
+        table('pc-delta-rows',Object.keys(c.delta),[k=>names[k],k=>fmt(read(before,k)),k=>fmt(read(current,k)),k=>fmt(c.delta[k])]);
+        $('pc-delta').hidden=false;
+        set('pc-status',demo?'Démonstration fictive · 3 relevés. Aucun accès au PC.':'Comparaison du premier au dernier relevé. La charge comparable est déclarée par l’utilisateur.');
+      }catch{set('pc-status','Comparaison refusée. Vérifier la source, la mémoire, les mesures communes et l’intervalle de 30 secondes à 24 heures.');}
+    }
+    set('pc-signal-count',report.alerts.length+' signal(s) sur le dernier relevé. Un signal répété doit être vérifié.');
+    const priority={high:0,warning:1,info:2};
+    report.alerts.sort((a,b)=>priority[a.severity]-priority[b.severity]);
+    const level=report.alerts[0]?.severity||'idle';
+    const title={high:'Signal prioritaire',warning:'Point à vérifier',info:'Informations à examiner',idle:'Aucun signal sur les mesures disponibles'};
+    orb(level,(current.source==='synthetic'?'Simulation · ':'')+title[level],report.alerts[0]?.title||'La couverture dépend des capteurs disponibles.');
+    const list=$('pc-alerts');if(report.alerts.length===0){const li=document.createElement('li');li.textContent='Aucun signal détecté sur les mesures disponibles. Cela ne garantit pas la sécurité du PC.';list.append(li);}
+    for(const a of report.alerts){const li=document.createElement('li'),strong=document.createElement('strong');li.className=a.severity;strong.textContent=({high:'Prioritaire',warning:'À examiner',info:'Information'})[a.severity]+' · '+a.title;li.append(strong);const detail=document.createElement('p');detail.textContent=(a.evidence==='simulation'?'Simulation. ':a.evidence==='signal-repeat-not-diagnosis'?'Signal répété, diagnostic non confirmé. ':'À vérifier. ')+a.action;li.append(detail);list.append(li);}
+    $('pc-results').hidden=false;
+  }
+  function clear(){
+    for(const key of Object.keys(revision)){revision[key]++;$('pc-'+key).value='';}
+    current=before=sequence=null;demo=false;consent.checked=false;consent.disabled=true;
+    $('pc-plan').value='dev-memory';set('pc-status','Aucun relevé chargé.');reset();
+  }
+  async function digest(bytes){
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+  }
+  async function historyFile(f){
+    if(f.size>65536||!/^pc-[a-f0-9]{64}-[a-f0-9]{64}\.json$/.test(f.name))throw Error();
+    const bytes=await f.arrayBuffer(),text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+    const {schema,device,snapshot}=JSON.parse(text);
+    if(schema!==1||typeof device!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(device))throw Error();
+    const s=api.validateSnapshot(snapshot);
+    if(s.processes!==null||s.startup!==null||JSON.stringify({schema,device,snapshot:s})+'\n'!==text)throw Error();
+    if(f.name!=='pc-'+await digest(new TextEncoder().encode(device))+'-'+await digest(bytes)+'.json')throw Error();
+    return {device,s};
+  }
+  async function pick(input,kind){
+    const files=Array.from(input.files);
+    if(!files.length)return;
+    if(kind==='series'||sequence||demo)clear();
+    else revision.series++;
+    const ticket=++revision[kind];
+    input.value='';consent.checked=false;
+    if(kind==='current')current=null;
+    if(kind==='before')before=null;
+    set('pc-status','Contrôle du relevé…');render();orb('busy','Analyse en cours','Vérification locale du fichier.');
+    try{
+      if(kind==='series'){
+        if(files.length<2||files.length>6)throw Error();
+        const rows=await Promise.all(files.map(historyFile));
+        if(ticket!==revision[kind])return;
+        if(rows.some(r=>r.device!==rows[0].device||r.s.source!==rows[0].s.source))throw Error();
+        sequence=rows.map(r=>r.s).sort((a,b)=>a.capturedAt.localeCompare(b.capturedAt));
+        before=sequence[0];current=sequence.at(-1);
+      }else{
+        const f=files[0];
+        if(f.size>65536)throw Error();
+        const value=api.validateSnapshot(JSON.parse(await f.text()));
+        if(ticket!==revision[kind])return;
+        if(kind==='current')current=value;else before=value;
+      }
+      consent.checked=false;
+      set('pc-status',current&&before?'Relevés chargés. Confirmez leur comparabilité pour afficher les écarts.':current?'Relevé accepté en mémoire.':'Référence chargée. Sélectionnez le relevé actuel.');
+      render();
+    }catch{
+      if(ticket!==revision[kind])return;
+      set('pc-status',kind==='series'?'Historique refusé. Sélectionnez 2 à 6 fichiers originaux du même poste, sans les renommer.':'Relevé refusé. Vérifier le format, la taille et les valeurs.');
+      render();
+    }
+  }
+  for(const kind of Object.keys(revision)){
+    const input=$('pc-'+kind);
+    input.addEventListener('change',()=>pick(input,kind));
+  }
+  consent.addEventListener('change',()=>{
+    if(!consent.checked)set('pc-status','Comparaison désactivée. Seul le relevé actuel est affiché.');
+    render();
+  });
+  $('pc-plan').addEventListener('change',showPlan);
+  $('pc-clear').addEventListener('click',clear);
+  $('pc-demo').addEventListener('click',()=>{
+    clear();demo=true;
+    sequence=[88,65,41].map((cpu,i)=>api.validateSnapshot({
+      schema:1,source:'synthetic',capturedAt:new Date(Date.UTC(2026,0,1,10,i)).toISOString(),collectorMs:1100,
+      metrics:{...Object.fromEntries(api.keys.map(k=>[k,null])),cpuPercent:cpu,ramTotalMiB:16384,ramUsedMiB:14500-i*1400,
+        diskBusyPercent:60-i*12,gpuEnginePeakPercent:25+i,devWorkingMiB:6400-i*1050,thermalZoneMaxC:47,
+        networkPeakRxBytesSec:124000,networkPeakTxBytesSec:17000,processCount:150,startupCount:7,
+        tcpEstablished:i?50:20,tcpNonLoopback:i?46:18,tcpWildcardListeners:0,lastHotfixDays:12,defenderRealTime:true,defenderActiveThreats:0},
+      processes:[{name:'Éditeur fictif',pid:42,workingMiB:700}],startup:[{name:'Application de démonstration'}],
+      drives:[{drive:'C:',totalGiB:200,freeGiB:15}],physical:[{index:1,media:'SSD',health:'healthy',wearPercent:10,temperatureC:42}]
+    }));
+    before=sequence[0];current=sequence[2];render();
+  });
+})();
+</script></body></html>
