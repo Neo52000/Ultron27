@@ -18,7 +18,7 @@ Règle : une fonction n'est « validée » que si elle a un test automatisé qui
 | Gestion centralisée des permissions | Implémentée, validée | 8 tests Rust, panneau dans l'onglet Sécurité | Ajouter les permissions des futurs modules |
 | Protection contre les dépenses non autorisées | Implémentée, validée par tests | 8 tests : budget nul par défaut, confirmation, plafond cumulé, adresses externes refusées | Brancher les futurs fournisseurs payants sur authorize() |
 | Distribution EXE et MSI | Validée | Build Windows réussi, artefacts produits | Signature du code (payante, non engagée) |
-| Distribution portable | Ajoutée, à valider | Étape de build ajoutée | Vérifier au prochain build que l'archive est produite |
+| Distribution portable | Validée au build, à essayer sur ton PC | Étape réussie, artefact passé de 6,8 à 11 Mo | Lancer l exécutable portable sur Windows 10 et 11 (WebView2 requis) |
 | Aucune régression | Contrôlée par tests | 55 tests Rust et 15 tests JS | Essai réel sur ton PC |
 
 ## Contraintes de confidentialité appliquées dans le code
