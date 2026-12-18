@@ -59,7 +59,40 @@
       return { role: m.role, content: m.content };
     });
   }
-  const api = { modules, validateProject, validatePrompt, validateModel, context, snapshot };
+  function encodeWav(samples, sampleRate) {
+    if (!samples || !samples.length) throw Error('Audio vide.');
+    const out = new Uint8Array(44 + samples.length * 2);
+    const v = new DataView(out.buffer);
+    const str = (o, s) => {
+      for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i);
+    };
+    str(0, 'RIFF');
+    v.setUint32(4, 36 + samples.length * 2, true);
+    str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true);
+    str(36, 'data');
+    v.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      const x = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(44 + i * 2, x < 0 ? Math.round(x * 32768) : Math.round(x * 32767), true);
+    }
+    return out;
+  }
+  const api = {
+    encodeWav,
+    modules,
+    validateProject,
+    validatePrompt,
+    validateModel,
+    context,
+    snapshot,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.UltronCore = api;
 })(globalThis);

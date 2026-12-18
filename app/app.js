@@ -371,6 +371,80 @@ $('briefing-btn').onclick = async () => {
     notice(String(e));
   }
 };
+let rec = null;
+async function startRecording() {
+  if (!invoke || busy || rec) return;
+  try {
+    const perms = await invoke('list_permissions');
+    const mic = perms.find((p) => p.id === 'voice_listen');
+    if (!mic || !mic.granted) {
+      notice('Micro non autorisé. Active « Écouter le micro » dans Sécurité et coûts.');
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    const recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const timer = setTimeout(() => stopRecording(), 30000);
+    rec = { stream, recorder, chunks, timer };
+    recorder.start();
+    setOrb('listening');
+    notice('Écoute en cours… relâche pour transcrire.');
+  } catch (e) {
+    rec = null;
+    setOrb('error');
+    notice('Micro indisponible : ' + String(e));
+  }
+}
+async function stopRecording() {
+  if (!rec) return;
+  const { stream, recorder, chunks, timer } = rec;
+  rec = null;
+  clearTimeout(timer);
+  recorder.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    try {
+      setOrb('thinking');
+      const buf = await new Blob(chunks).arrayBuffer();
+      const ctx = new AudioContext();
+      const decoded = await ctx.decodeAudioData(buf);
+      ctx.close();
+      const off = new OfflineAudioContext(
+        1,
+        Math.max(1, Math.ceil(decoded.duration * 16000)),
+        16000,
+      );
+      const src = off.createBufferSource();
+      src.buffer = decoded;
+      src.connect(off.destination);
+      src.start();
+      const rendered = await off.startRendering();
+      const wav = C.encodeWav(rendered.getChannelData(0), 16000);
+      const text = await invoke('transcribe', { wav: Array.from(wav) });
+      $('prompt').value = ($('prompt').value + ' ' + text).trim();
+      setOrb('idle');
+      notice('Transcription prête : relis puis envoie.');
+    } catch (e) {
+      setOrb('error');
+      notice(String(e));
+    }
+  };
+  recorder.stop();
+}
+const ptt = $('ptt');
+ptt.disabled = !invoke;
+ptt.addEventListener('pointerdown', startRecording);
+ptt.addEventListener('pointerup', stopRecording);
+ptt.addEventListener('pointerleave', stopRecording);
+ptt.addEventListener('keydown', (e) => {
+  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+    e.preventDefault();
+    startRecording();
+  }
+});
+ptt.addEventListener('keyup', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') stopRecording();
+});
 (async () => {
   $('runtime').textContent = invoke ? 'APPLICATION NATIVE' : 'APERÇU NAVIGATEUR';
   try {

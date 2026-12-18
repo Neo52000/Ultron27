@@ -2,6 +2,20 @@
 
 Journal des modifications d'ULTRON27, du plus récent au plus ancien. Chaque entrée indique le commit, ce qui a changé et ce qui reste non vérifié.
 
+## 2026-12-18 — Reconnaissance vocale locale et push-to-talk (branche feat/stt-push-to-talk)
+
+Ajouté
+- services/stt/server.py : service local Faster-Whisper sur processeur. Adresse locale seule, jeton obligatoire, aucun téléchargement de modèle, aucun texte dans les journaux. Mesure de vitesse : services/stt/bench.py. Guide : services/stt/README.md.
+- voice.rs et commande transcribe : contrôle du WAV, lecture du jeton, appel du service local. Permission voice_listen obligatoire (sensible, confirmation demandée). Le journal d'audit note le nombre d'octets, jamais le texte.
+- Interface : bouton « Maintenir pour parler ». Le texte reconnu arrive dans le champ de saisie pour relecture avant envoi. Le micro n'est jamais ouvert si la permission n'est pas accordée.
+- app/core.js : encodeWav (mono, 16 bits, 16 000 Hz).
+
+Vérifié
+- 10 tests Python, 62 tests Rust compilés à part, 18 tests JS, formats Rust et JS, cohérence des identifiants HTML et JS.
+
+Non vérifié
+- Build Windows de cette branche, vraie transcription (aucun modèle téléchargeable ici), micro réel, vitesse sur ton processeur.
+
 ## 2026-12-18 — Orbe, mémoire par projet, briefing, garde de dépenses (branche feat/memory-spend-briefing-orb)
 
 Modifié

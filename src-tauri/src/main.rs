@@ -15,6 +15,7 @@ mod spend_guard;
 mod store;
 mod stream;
 mod validate;
+mod voice;
 use store::Project;
 use validate::{model_allowed, validate_chat, Message};
 
@@ -300,6 +301,44 @@ fn set_budget(state: State<'_, Database>, cents: i64, confirmed: bool) -> Result
     );
     r
 }
+#[tauri::command]
+async fn transcribe(state: State<'_, Database>, wav: Vec<u8>) -> Result<String, String> {
+    // L'appui sur le bouton « parler » vaut confirmation de cette écoute.
+    permissions::require(&db(&state)?, "voice_listen", true)?;
+    let r = transcribe_inner(&state.0, &wav).await;
+    log(
+        &state,
+        "voice_listen",
+        "transcribe",
+        outcome(&r),
+        &format!("octets={}", wav.len()),
+    );
+    r
+}
+async fn transcribe_inner(db_path: &std::path::Path, wav: &[u8]) -> Result<String, String> {
+    voice::validate_wav(wav)?;
+    if !spend_guard::endpoint_allowed(voice::STT_URL) {
+        return Err("Adresse non autorisée.".into());
+    }
+    let token_path = db_path
+        .parent()
+        .ok_or("Dossier de données introuvable.")?
+        .join("stt.token");
+    let token = voice::parse_token(&std::fs::read_to_string(token_path).map_err(|_| {
+        "Service vocal non démarré : jeton introuvable. Lance services/stt/server.py.".to_string()
+    })?)?;
+    let resp = client()?
+        .post(voice::STT_URL)
+        .header("Authorization", format!("Bearer {token}"))
+        .body(wav.to_vec())
+        .send()
+        .await
+        .map_err(|_| {
+            "Service de reconnaissance vocale indisponible. Lance-le d'abord.".to_string()
+        })?;
+    let body = resp.text().await.map_err(|e| e.to_string())?;
+    voice::parse_response(&body)
+}
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -334,7 +373,8 @@ fn main() {
             delete_memory,
             get_briefing,
             get_budget,
-            set_budget
+            set_budget,
+            transcribe
         ])
         .run(tauri::generate_context!())
         .expect("Impossible de démarrer ULTRON27");
