@@ -17,11 +17,15 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Préparer le kit portable de diagnostic
+        shell: pwsh
+        run: Compress-Archive -Path src-tauri/pc-intelligence/* -DestinationPath ultron27-pc-intelligence.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ultron27-windows-unsigned
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
+            ultron27-pc-intelligence.zip
           if-no-files-found: error
           retention-days: 7
