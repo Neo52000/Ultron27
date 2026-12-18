@@ -2,6 +2,21 @@
 
 Journal des modifications d'ULTRON27, du plus récent au plus ancien. Chaque entrée indique le commit, ce qui a changé et ce qui reste non vérifié.
 
+## 2026-12-18 — Permissions et journal des actions (branche feat/permissions-audit)
+
+Modifié
+- Nouveau module permissions.rs : huit capacités, refus par défaut des capacités sensibles, confirmation exigée.
+- Nouveau module audit.rs : journal chaîné par SHA-256, détection d'altération et de suppression, aucun contenu de conversation.
+- Les commandes existantes (chat, projets, historique) vérifient la permission et écrivent dans le journal.
+- Interface : panneau Permissions et panneau Journal dans l'onglet Sécurité et coûts.
+- Nouvelle dépendance : sha2. Nouveau document docs/ARCHITECTURE.md (audit des dépôts voisins, décisions, licences, feuille de route).
+
+Vérifié
+- 35 tests Rust (compilés à part), 9 tests JS, formats Rust et JS.
+
+Non vérifié
+- Compilation de main.rs modifié et interface réelle : à confirmer par le build Windows.
+
 ## 2026-12-18 — Tests Rust (branche feat/rust-tests)
 
 Modifié
@@ -49,7 +64,7 @@ Non vérifié
 
 ## À faire ensuite
 1. Lancer le workflow Windows et corriger les erreurs de compilation éventuelles.
-2. Voix en push-to-talk (Whisper local), puis permissions par module.
+2. Voir la feuille de route dans docs/ARCHITECTURE.md (phase 1 : serveur local authentifié et interface mobile).
 3. Décision de périmètre : ULTRON27 comme base d'un assistant de type Jarvis (voix, outils, permissions par module) ou banc d'essai.
 
 ## 2026-12-16 — Préparation du build Windows (80630de)

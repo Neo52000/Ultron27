@@ -211,6 +211,71 @@ $('chat-form').addEventListener('submit', async (e) => {
     sendState();
   }
 });
+async function loadPermissions() {
+  const box = $('perms');
+  if (!invoke) {
+    box.textContent = 'Disponible dans l’application Windows.';
+    return;
+  }
+  const list = await invoke('list_permissions');
+  box.replaceChildren();
+  for (const p of list) {
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = p.granted;
+    cb.onchange = async () => {
+      try {
+        let confirmed = false;
+        if (cb.checked && p.risk === 'sensitive') {
+          confirmed = confirm('Autoriser : ' + p.label + ' ?');
+          if (!confirmed) {
+            cb.checked = false;
+            return;
+          }
+        }
+        await invoke('set_permission', { id: p.id, granted: cb.checked, confirmed });
+        notice('Permission mise à jour.');
+        await loadAudit();
+      } catch (e) {
+        notice(String(e));
+        await loadPermissions();
+      }
+    };
+    label.append(
+      cb,
+      document.createTextNode(' ' + p.label + (p.risk === 'sensitive' ? ' (sensible)' : '')),
+    );
+    box.append(label);
+  }
+}
+async function loadAudit() {
+  const box = $('audit-list');
+  if (!invoke) {
+    box.textContent = 'Disponible dans l’application Windows.';
+    return;
+  }
+  const entries = await invoke('list_audit', { limit: 20 });
+  box.replaceChildren();
+  if (!entries.length) box.append(el('p', 'Aucune action enregistrée.'));
+  for (const e of entries) {
+    const when = new Date(e.ts * 1000).toLocaleString('fr-FR');
+    const detail = e.detail ? ' · ' + e.detail : '';
+    box.append(
+      el('div', when + ' · ' + e.capability + ' · ' + e.action + ' · ' + e.outcome + detail),
+    );
+  }
+}
+$('audit-refresh').onclick = () => loadAudit().catch((e) => notice(String(e)));
+$('audit-verify').onclick = async () => {
+  if (!invoke) return;
+  try {
+    const n = await invoke('verify_audit');
+    notice('Journal intact : ' + n + ' entrée(s) vérifiée(s).');
+  } catch (e) {
+    notice(String(e));
+  }
+};
 (async () => {
   $('runtime').textContent = invoke ? 'APPLICATION NATIVE' : 'APERÇU NAVIGATEUR';
   try {
@@ -225,4 +290,10 @@ $('chat-form').addEventListener('submit', async (e) => {
   }
   renderProjects();
   await refresh();
+  try {
+    await loadPermissions();
+    await loadAudit();
+  } catch (e) {
+    notice(String(e));
+  }
 })();

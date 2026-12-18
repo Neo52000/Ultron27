@@ -2,8 +2,13 @@
 use reqwest::{redirect::Policy, Client};
 use rusqlite::Connection;
 use serde::Deserialize;
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::PathBuf,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 use tauri::{ipc::Channel, Manager, State};
+mod audit;
+mod permissions;
 mod store;
 mod stream;
 mod validate;
@@ -11,6 +16,29 @@ use store::Project;
 use validate::{model_allowed, validate_chat, Message};
 
 struct Database(PathBuf);
+
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Journalise une action. Une erreur de journal ne bloque jamais l'action elle-même.
+fn log(state: &Database, cap: &str, action: &str, outcome: &str, detail: &str) {
+    if let Ok(c) = db(state) {
+        let _ = audit::record(&c, now(), "ui", cap, action, outcome, detail);
+    }
+}
+
+fn outcome<T>(r: &Result<T, String>) -> &'static str {
+    if r.is_ok() {
+        "ok"
+    } else {
+        "erreur"
+    }
+}
+
 #[derive(Deserialize)]
 struct Tag {
     name: String,
@@ -35,11 +63,25 @@ fn list_projects(state: State<'_, Database>) -> Result<Vec<Project>, String> {
 }
 #[tauri::command]
 fn add_project(state: State<'_, Database>, name: String, note: String) -> Result<(), String> {
-    store::add_project(&db(&state)?, &name, &note)
+    let c = db(&state)?;
+    permissions::require(&c, "projects_write", false)?;
+    let r = store::add_project(&c, &name, &note);
+    log(&state, "projects_write", "add_project", outcome(&r), "");
+    r
 }
 #[tauri::command]
 fn delete_project(state: State<'_, Database>, id: i64) -> Result<(), String> {
-    store::delete_project(&db(&state)?, id)
+    let c = db(&state)?;
+    permissions::require(&c, "projects_write", false)?;
+    let r = store::delete_project(&c, id);
+    log(
+        &state,
+        "projects_write",
+        "delete_project",
+        outcome(&r),
+        &format!("id={id}"),
+    );
+    r
 }
 fn client() -> Result<Client, String> {
     Client::builder()
@@ -75,13 +117,30 @@ async fn list_models() -> Result<Vec<String>, String> {
 }
 #[tauri::command]
 async fn chat(
+    state: State<'_, Database>,
     model: String,
     messages: Vec<Message>,
     on_chunk: Channel<String>,
 ) -> Result<String, String> {
-    validate_chat(&model, &messages)?;
+    permissions::require(&db(&state)?, "chat_local", false)?;
+    let r = chat_inner(&model, &messages, &on_chunk).await;
+    log(
+        &state,
+        "chat_local",
+        "chat",
+        outcome(&r),
+        &format!("modele={model} messages={}", messages.len()),
+    );
+    r
+}
+async fn chat_inner(
+    model: &str,
+    messages: &[Message],
+    on_chunk: &Channel<String>,
+) -> Result<String, String> {
+    validate_chat(model, messages)?;
     let c = client()?;
-    if !tags(&c).await?.contains(&model) {
+    if !tags(&c).await?.iter().any(|m| m == model) {
         return Err("Modèle local non détecté ou non autorisé.".into());
     }
     let mut r = c
@@ -114,7 +173,17 @@ async fn chat(
 }
 #[tauri::command]
 fn save_history(state: State<'_, Database>, messages: Vec<Message>) -> Result<(), String> {
-    store::save_history(&db(&state)?, &messages)
+    let c = db(&state)?;
+    permissions::require(&c, "history_write", false)?;
+    let r = store::save_history(&c, &messages);
+    log(
+        &state,
+        "history_write",
+        "save_history",
+        outcome(&r),
+        &format!("messages={}", messages.len()),
+    );
+    r
 }
 #[tauri::command]
 fn load_history(state: State<'_, Database>) -> Result<Vec<Message>, String> {
@@ -122,7 +191,37 @@ fn load_history(state: State<'_, Database>) -> Result<Vec<Message>, String> {
 }
 #[tauri::command]
 fn delete_history(state: State<'_, Database>) -> Result<(), String> {
-    store::delete_history(&db(&state)?)
+    let c = db(&state)?;
+    permissions::require(&c, "history_write", false)?;
+    let r = store::delete_history(&c);
+    log(&state, "history_write", "delete_history", outcome(&r), "");
+    r
+}
+#[tauri::command]
+fn list_permissions(
+    state: State<'_, Database>,
+) -> Result<Vec<permissions::PermissionView>, String> {
+    permissions::list(&db(&state)?)
+}
+#[tauri::command]
+fn set_permission(
+    state: State<'_, Database>,
+    id: String,
+    granted: bool,
+    confirmed: bool,
+) -> Result<(), String> {
+    let r = permissions::set_granted(&db(&state)?, &id, granted, confirmed);
+    let action = if granted { "grant" } else { "revoke" };
+    log(&state, &id, action, outcome(&r), "");
+    r
+}
+#[tauri::command]
+fn list_audit(state: State<'_, Database>, limit: usize) -> Result<Vec<audit::Entry>, String> {
+    audit::recent(&db(&state)?, limit)
+}
+#[tauri::command]
+fn verify_audit(state: State<'_, Database>) -> Result<usize, String> {
+    audit::verify(&db(&state)?)
 }
 fn main() {
     tauri::Builder::default()
@@ -130,7 +229,10 @@ fn main() {
             let path = app.path().app_data_dir()?;
             std::fs::create_dir_all(&path)?;
             let file = path.join("ultron27.sqlite3");
-            store::init(&Connection::open(&file)?)?;
+            let c = Connection::open(&file)?;
+            store::init(&c)?;
+            permissions::init(&c)?;
+            audit::init(&c)?;
             app.manage(Database(file));
             Ok(())
         })
@@ -142,7 +244,11 @@ fn main() {
             chat,
             save_history,
             load_history,
-            delete_history
+            delete_history,
+            list_permissions,
+            set_permission,
+            list_audit,
+            verify_audit
         ])
         .run(tauri::generate_context!())
         .expect("Impossible de démarrer ULTRON27");
