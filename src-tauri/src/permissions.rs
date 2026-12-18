@@ -48,6 +48,12 @@ pub const CAPS: &[Cap] = &[
         default: false,
     },
     Cap {
+        id: "voice_speak",
+        label: "Lire les réponses à voix haute (synthèse locale)",
+        risk: Risk::Low,
+        default: false,
+    },
+    Cap {
         id: "remote_access",
         label: "Accès depuis le téléphone (réseau privé)",
         risk: Risk::Sensitive,
@@ -157,6 +163,7 @@ mod tests {
         assert!(is_granted(&c, "chat_local").unwrap());
         assert!(is_granted(&c, "projects_write").unwrap());
         assert!(!is_granted(&c, "voice_listen").unwrap());
+        assert!(!is_granted(&c, "voice_speak").unwrap());
         assert!(!is_granted(&c, "home_control").unwrap());
         assert!(!is_granted(&c, "agent_run").unwrap());
         assert!(!is_granted(&c, "remote_access").unwrap());

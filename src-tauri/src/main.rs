@@ -14,6 +14,7 @@ mod permissions;
 mod spend_guard;
 mod store;
 mod stream;
+mod tts;
 mod validate;
 mod voice;
 use store::Project;
@@ -302,6 +303,47 @@ fn set_budget(state: State<'_, Database>, cents: i64, confirmed: bool) -> Result
     r
 }
 #[tauri::command]
+async fn speak(state: State<'_, Database>, text: String) -> Result<Vec<u8>, String> {
+    permissions::require(&db(&state)?, "voice_speak", false)?;
+    let r = speak_inner(&state.0, &text).await;
+    log(
+        &state,
+        "voice_speak",
+        "speak",
+        outcome(&r),
+        &format!("caracteres={}", text.chars().count()),
+    );
+    r
+}
+async fn speak_inner(db_path: &std::path::Path, text: &str) -> Result<Vec<u8>, String> {
+    let text = tts::validate_text(text)?;
+    if !spend_guard::endpoint_allowed(tts::TTS_URL) {
+        return Err("Adresse non autorisée.".into());
+    }
+    let token_path = db_path
+        .parent()
+        .ok_or("Dossier de données introuvable.")?
+        .join("tts.token");
+    let token = voice::parse_token(&std::fs::read_to_string(token_path).map_err(|_| {
+        "Service de synthèse vocale non démarré : jeton introuvable. Lance services/tts/server.py."
+            .to_string()
+    })?)?;
+    let resp = client()?
+        .post(tts::TTS_URL)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Content-Type", "application/json")
+        .body(tts::request_body(&text))
+        .send()
+        .await
+        .map_err(|_| "Service de synthèse vocale indisponible. Lance-le d'abord.".to_string())?;
+    if !resp.status().is_success() {
+        return Err("Le service de synthèse vocale a refusé la demande.".into());
+    }
+    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+    tts::validate_audio(&bytes)?;
+    Ok(bytes.to_vec())
+}
+#[tauri::command]
 async fn transcribe(state: State<'_, Database>, wav: Vec<u8>) -> Result<String, String> {
     // L'appui sur le bouton « parler » vaut confirmation de cette écoute.
     permissions::require(&db(&state)?, "voice_listen", true)?;
@@ -374,7 +416,8 @@ fn main() {
             get_briefing,
             get_budget,
             set_budget,
-            transcribe
+            transcribe,
+            speak
         ])
         .run(tauri::generate_context!())
         .expect("Impossible de démarrer ULTRON27");

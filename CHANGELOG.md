@@ -2,6 +2,20 @@
 
 Journal des modifications d'ULTRON27, du plus récent au plus ancien. Chaque entrée indique le commit, ce qui a changé et ce qui reste non vérifié.
 
+## 2026-12-18 — Synthèse vocale locale (branche feat/tts-local)
+
+Ajouté
+- services/tts/server.py : service local Piper. Adresse locale seule, jeton propre (tts.token), aucune voix téléchargée, aucun texte dans les journaux. Guide et licences : services/tts/README.md.
+- tts.rs et commande speak : contrôle du texte, appel du service, contrôle de l'audio reçu. Nouvelle permission voice_speak (refusée par défaut). Le journal note le nombre de caractères, jamais le texte.
+- Interface : bouton « Lire la réponse », second clic pour arrêter, orbe à l'état « parole ».
+- Choix : pas de repli sur la voix du navigateur, car elle peut envoyer le texte à Microsoft.
+
+Vérifié
+- 9 tests Python, 67 tests Rust compilés à part, 18 tests JS, formats, identifiants HTML et JS.
+
+Non vérifié
+- Voix réelle, qualité et vitesse sur ton PC.
+
 ## 2026-12-18 — Reconnaissance vocale locale et push-to-talk (branche feat/stt-push-to-talk)
 
 Ajouté

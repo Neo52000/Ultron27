@@ -371,6 +371,57 @@ $('briefing-btn').onclick = async () => {
     notice(String(e));
   }
 };
+let player = null;
+function stopPlayback() {
+  if (!player) return;
+  player.audio.pause();
+  URL.revokeObjectURL(player.url);
+  player = null;
+  setOrb('idle');
+}
+async function speakLast() {
+  if (!invoke) return;
+  if (player) {
+    stopPlayback();
+    notice('Lecture arrêtée.');
+    return;
+  }
+  const last = [...messages].reverse().find((m) => m.role === 'assistant' && m.content);
+  if (!last) {
+    notice('Aucune réponse à lire.');
+    return;
+  }
+  try {
+    const perms = await invoke('list_permissions');
+    const p = perms.find((x) => x.id === 'voice_speak');
+    if (!p || !p.granted) {
+      notice(
+        'Lecture vocale non autorisée. Active « Lire les réponses à voix haute » dans Sécurité et coûts.',
+      );
+      return;
+    }
+    notice('Synthèse vocale locale en cours…');
+    setOrb('thinking');
+    const bytes = await invoke('speak', { text: last.content.slice(0, 2000) });
+    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/wav' }));
+    const audio = new Audio(url);
+    player = { audio, url };
+    audio.onended = () => stopPlayback();
+    audio.onerror = () => {
+      stopPlayback();
+      notice('Lecture audio impossible.');
+    };
+    setOrb('speaking');
+    await audio.play();
+    notice('Lecture en cours. Clique encore pour arrêter.');
+  } catch (e) {
+    stopPlayback();
+    setOrb('error');
+    notice(String(e));
+  }
+}
+$('speak').disabled = !invoke;
+$('speak').onclick = speakLast;
 let rec = null;
 async function startRecording() {
   if (!invoke || busy || rec) return;

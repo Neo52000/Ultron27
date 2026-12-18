@@ -1,0 +1,136 @@
+import http.client
+import io
+import json
+import os
+import tempfile
+import threading
+import unittest
+import wave
+
+import server
+
+
+def fake_wav():
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(22050)
+        w.writeframes(b"\x00\x00" * 2205)
+    return buf.getvalue()
+
+
+class Fake:
+    def __init__(self):
+        self.texts = []
+
+    def synthesize(self, text):
+        self.texts.append(text)
+        return fake_wav()
+
+
+class Boom:
+    def synthesize(self, text):
+        raise RuntimeError("secret interne")
+
+
+def run(synth):
+    srv = server.make_server("127.0.0.1", 0, "ab" * 32, synth)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def call(srv, method, path, body=None, token="ab" * 32, length=None):
+    c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
+    try:
+        c.putrequest(method, path)
+        if token is not None:
+            c.putheader("Authorization", "Bearer " + token)
+        if body is not None or length is not None:
+            c.putheader("Content-Length", str(length if length is not None else len(body)))
+        c.endheaders()
+        if body is not None and (length is None or length == len(body)):
+            c.send(body)
+        r = c.getresponse()
+        return r.status, r.getheader("Content-Type"), r.read()
+    finally:
+        c.close()
+
+
+def post_text(srv, text, **kw):
+    return call(srv, "POST", "/speak", json.dumps({"text": text}).encode("utf-8"), **kw)
+
+
+class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fake = Fake()
+        cls.srv = run(cls.fake)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def test_sante(self):
+        code, _, body = call(self.srv, "GET", "/health", token=None)
+        self.assertEqual((code, json.loads(body)), (200, {"status": "ok"}))
+
+    def test_synthese_valide(self):
+        code, ctype, body = post_text(self.srv, "Bonjour Élie")
+        self.assertEqual(code, 200)
+        self.assertEqual(ctype, "audio/wav")
+        self.assertEqual(body[:4], b"RIFF")
+        self.assertIn("Bonjour Élie", self.fake.texts)
+
+    def test_jeton_refuse_sans_synthese(self):
+        n = len(self.fake.texts)
+        self.assertEqual(post_text(self.srv, "x", token=None)[0], 401)
+        self.assertEqual(post_text(self.srv, "x", token="z" * 64)[0], 401)
+        self.assertEqual(len(self.fake.texts), n)
+
+    def test_textes_refuses(self):
+        self.assertEqual(post_text(self.srv, "   ")[0], 400)
+        self.assertEqual(post_text(self.srv, "a" * 2001)[0], 400)
+        self.assertEqual(post_text(self.srv, "ab\x00cd")[0], 400)
+        self.assertEqual(call(self.srv, "POST", "/speak", b"pas du json")[0], 400)
+        self.assertEqual(call(self.srv, "POST", "/speak", b'{"text": 5}')[0], 400)
+        self.assertEqual(call(self.srv, "POST", "/speak", b"[1]")[0], 400)
+
+    def test_taille_excessive_sans_lire_le_corps(self):
+        self.assertEqual(call(self.srv, "POST", "/speak", length=server.MAX_BODY + 1)[0], 413)
+
+    def test_chemin_inconnu(self):
+        self.assertEqual(call(self.srv, "POST", "/autre", b"{}")[0], 404)
+
+    def test_erreur_interne_sans_fuite(self):
+        srv = run(Boom())
+        try:
+            code, _, body = post_text(srv, "Bonjour")
+            self.assertEqual(code, 500)
+            self.assertNotIn(b"secret", body)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+class LocalOnlyTest(unittest.TestCase):
+    def test_adresse_externe_refusee(self):
+        for host in ("0.0.0.0", "192.168.1.5", "example.com", ""):
+            with self.assertRaises(ValueError):
+                server.make_server(host, 0, "t", Fake())
+
+
+class TokenTest(unittest.TestCase):
+    def test_creation_puis_relecture(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = server.load_token(d)
+            self.assertEqual(len(t), 64)
+            int(t, 16)
+            self.assertEqual(server.load_token(d), t)
+            self.assertTrue(os.path.exists(os.path.join(d, "tts.token")))
+            self.assertFalse(os.path.exists(os.path.join(d, "stt.token")))
+
+
+if __name__ == "__main__":
+    unittest.main()

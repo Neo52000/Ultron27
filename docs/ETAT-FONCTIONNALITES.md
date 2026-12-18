@@ -8,7 +8,7 @@ Règle : une fonction n'est « validée » que si elle a un test automatisé qui
 | Orbe holographique animée | Implémentée, validée par tests unitaires | 6 tests JS (géométrie, états, rendu sur canvas simulé), build réussi | Vérifier le rendu visuel et la fluidité sur ton PC |
 | Reconnaissance vocale locale en français | Code écrit, transcription réelle à valider sur ton PC | 10 tests Python du service (jeton, formats, taille, adresse locale, erreurs), 7 tests Rust (WAV, jeton, réponse), 3 tests JS (encodage WAV) | Installer Faster-Whisper, télécharger un modèle toi-même, lancer bench.py pour mesurer la vitesse sur ton processeur, tester avec ta voix |
 | Identification vocale du propriétaire | Non commencée | Aucune | Empreinte vocale locale, seuil à calibrer avec ta voix (modèle sous licence CC BY 4.0) |
-| Synthèse vocale naturelle | Non commencée | Aucune | Piper ou Kokoro en local, licence à vérifier |
+| Synthèse vocale naturelle | Code écrit, voix réelle à valider sur ton PC | 9 tests Python du service, 5 tests Rust (texte, JSON, audio), permission voice_speak testée. Licence : Piper GPL-3.0 en programme séparé, voix siwis CC BY 4.0 | Installer Piper, télécharger la voix toi-même, écouter la qualité et la latence |
 | Compréhension multimodale de l'écran | Non commencée | Aucune | Capture d'écran locale et modèle de vision Ollama, avec permission et confirmation |
 | Contrôle sécurisé des applications Windows | Non commencé | Aucune | Permission dédiée, UI Automation, confirmation avant chaque action, liste blanche d'applications |
 | Ollama et modèles locaux | Implémentée, validée en build | Streaming, adresse locale seule, 11 tests de validation et de flux | Essai avec un vrai modèle installé |
