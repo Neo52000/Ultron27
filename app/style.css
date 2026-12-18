@@ -28,3 +28,5 @@
  @keyframes pc-breathe{50%{transform:scale(.94);opacity:.84}}
  @keyframes pc-rotate{to{transform:rotate(360deg)}}
 }
+.perms label{display:block;padding:6px 0}.audit div{font-size:12px;color:var(--muted);padding:3px 0;border-bottom:1px solid var(--line);word-break:break-word}
+#orb{display:block;margin:0 auto 8px;max-width:100%}#orb-label{width:max-content;margin:0 auto 12px}.briefing{white-space:pre-wrap;color:var(--muted);font-family:inherit;margin:12px 0 0}
