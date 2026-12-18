@@ -2,6 +2,19 @@
 
 Journal des modifications d'ULTRON27, du plus récent au plus ancien. Chaque entrée indique le commit, ce qui a changé et ce qui reste non vérifié.
 
+## 2026-12-18 — Tests Rust (branche feat/rust-tests)
+
+Modifié
+- main.rs allégé : la validation passe dans validate.rs et l'accès SQLite dans store.rs, testables sans Tauri.
+- 21 tests Rust au total (validation, longueurs en UTF-16 identiques au JS, projets, historique, injection SQL, sauvegarde corrompue, flux Ollama).
+- windows.yml lance maintenant cargo test.
+
+Vérifié
+- Les 21 tests passent (compilés à part avec rusqlite et serde, hors Tauri).
+
+Non vérifié
+- Compilation de main.rs refactoré : à confirmer par le build Windows.
+
 ## 2026-12-18 — Chat en streaming (branche feat/chat-streaming)
 
 Modifié
@@ -36,7 +49,7 @@ Non vérifié
 
 ## À faire ensuite
 1. Lancer le workflow Windows et corriger les erreurs de compilation éventuelles.
-2. Tests Rust sur les commandes (validation, base de données).
+2. Voix en push-to-talk (Whisper local), puis permissions par module.
 3. Décision de périmètre : ULTRON27 comme base d'un assistant de type Jarvis (voix, outils, permissions par module) ou banc d'essai.
 
 ## 2026-12-16 — Préparation du build Windows (80630de)
