@@ -13,6 +13,9 @@ Sur un poste autorisé, Diagnostic.cmd lance une collecte locale avec Windows Po
 
 Pour produire l’archive et la page autonome, exécuter `python scripts/pc-package.py --output DOSSIER_VIDE` avec un dossier local existant. Python utilise sa bibliothèque standard. Le diagnostic et la lecture du tableau ne nécessitent ni Python ni Node sur le poste cible. La supervision et les doublons utilisent Node.js.
 
+## Voix locale (pilote)
+Dans Assistant IA, le bouton « Maintenir pour parler » saisit une instruction sans l’envoyer. Le mode expérimental « Écouter Ultron / Jarvis (10 s) » requiert une activation volontaire à chaque essai, puis une phrase qui commence par le mot d’éveil. Il n’écoute pas en permanence ni en arrière-plan. Le micro et la lecture vocale sont soumis aux permissions ; les services Faster-Whisper et Piper sont à lancer manuellement. Voir [le protocole de recette](docs/VOICE-SESSION-PILOT.md).
+
 ## Aperçu
 Ouvrir app/index.html dans Edge ou Chrome. Le registre utilise le stockage navigateur si disponible. Le chat nécessite l'application native.
 

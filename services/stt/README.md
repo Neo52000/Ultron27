@@ -19,7 +19,8 @@ Le service crée le fichier `stt.token` dans le dossier de données d'ULTRON27, 
 ## Utilisation
 
 1. Dans ULTRON27, ouvre Sécurité et coûts et coche « Écouter le micro » (confirmation demandée).
-2. Dans l'onglet Assistant IA, maintiens « Maintenir pour parler », parle, relâche. Le texte arrive dans le champ de saisie, tu le relis puis tu l'envoies.
+2. Dans l'onglet Assistant IA, maintiens « Maintenir pour parler » jusqu'à l’indication d’écoute, parle, relâche. Le texte arrive dans le champ de saisie, tu le relis puis tu l'envoies.
+3. Alternative expérimentale : clique sur « Écouter Ultron / Jarvis (10 s) », prononce « Ultron, ... » ou « Jarvis, ... ». Seule la demande qui suit un mot d’éveil en tête de phrase est proposée ; aucune commande n’est envoyée automatiquement. Clique sur « Annuler l’écoute » pour interrompre. Une nouvelle activation volontaire est nécessaire après chaque essai. Si la boîte de permission système fait perdre le focus et annule le premier essai, réessaie après l’avoir autorisée.
 
 ## Mesure de vitesse
 
