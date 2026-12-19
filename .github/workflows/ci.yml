@@ -32,3 +32,6 @@ jobs:
           semgrep --test --metrics=off --config .semgrep/path-traversal.yml .semgrep/tests/path-traversal.js
           semgrep --test --metrics=off --config .semgrep/path-traversal.yml .semgrep/tests/path-traversal.py
           semgrep scan --metrics=off --error --config .semgrep/path-traversal.yml intelligence/ scripts/ services/
+      # Secrets en dur (bloquant, 19/12/2026). Règles du registre semgrep.dev, lues par le runner.
+      - name: Semgrep secrets en dur (bloquant)
+        run: semgrep scan --metrics=off --error --config=p/secrets app/ intelligence/ scripts/ services/ src-tauri/src/ tests/

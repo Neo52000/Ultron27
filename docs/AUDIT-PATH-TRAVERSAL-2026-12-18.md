@@ -73,6 +73,7 @@ Ce rapport **ne déclare pas l'application sécurisée**. Il énumère ce qui es
 Prévention en CI (`.github/workflows/ci.yml`, job `checks`) :
 - tests unitaires Python stt et tts ;
 - Semgrep 1.190.0 **bloquant** : fixtures, puis scan avec `--error`.
+- Semgrep `p/secrets` **bloquant** (ajout du 19/12/2026) sur `app/`, `intelligence/`, `scripts/`, `services/`, `src-tauri/src/` et `tests/`. Non exécuté en local : le registre semgrep.dev est hors réseau de la session, le verdict vient de la CI.
 
 Règles `.semgrep/path-traversal.yml` :
 - `cli-input-to-filesystem-path` (JavaScript) :
@@ -91,7 +92,8 @@ Règles `.semgrep/path-traversal.yml` :
 4. **Le test `0600` n'est pas discriminant** sous un umask 022/077. Il garde l'intention, mais ne prouve rien sur l'ancien code.
 5. **Semgrep OSS est intraprocédural** : un argv transmis à une fonction (`pc-storage` → `duplicates()`) n'est pas suivi. Le contrôle repose sur `rootPath()` en amont.
 6. **Windows** : les tests de liens sont sautés. Sous Windows, `O_NOFOLLOW` n'existe pas (`_NOFOLLOW = 0`) et le contrôle se limite à `lstat`. Les jonctions et les points de reparse NTFS ne sont pas testés (CWE-36 non prouvé sur poste réel).
-7. **`ULTRON_TEST_SCREENSHOT`** : le chemin d'écriture vient de l'environnement, dans un script de test uniquement.
+7. **`p/secrets` non vérifié en local** : verdict attendu de la CI.
+8. **`ULTRON_TEST_SCREENSHOT`** : le chemin d'écriture vient de l'environnement, dans un script de test uniquement.
 
 ## 6. Décisions humaines
 
