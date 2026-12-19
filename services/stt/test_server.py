@@ -143,5 +143,59 @@ class TokenTest(unittest.TestCase):
             self.assertNotEqual(server.load_token(a), server.load_token(b))
 
 
+@unittest.skipIf(os.name == "nt", "liens symboliques et modes POSIX")
+class TokenFileSafetyTest(unittest.TestCase):
+    """Non-régression CWE-59 / CWE-276 sur le fichier de jeton."""
+
+    NAME = "stt.token"
+
+    def test_mode_0600_des_la_creation(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = os.umask(0)
+            try:
+                server.load_token(d)
+            finally:
+                os.umask(old)
+            mode = os.stat(os.path.join(d, self.NAME)).st_mode & 0o777
+            self.assertEqual(mode, 0o600)
+
+    def test_lien_pendant_n_ecrit_rien_hors_du_dossier(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+            cible = os.path.join(out, "vole.txt")
+            os.symlink(cible, os.path.join(d, self.NAME))
+            with self.assertRaises(PermissionError):
+                server.load_token(d)
+            self.assertFalse(os.path.exists(cible))
+
+    def test_lien_vers_fichier_existant_refuse(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+            cible = os.path.join(out, "secret.txt")
+            with open(cible, "w", encoding="ascii") as f:
+                f.write("a" * 64)
+            os.symlink(cible, os.path.join(d, self.NAME))
+            with self.assertRaises(PermissionError):
+                server.load_token(d)
+
+    def test_lien_dur_refuse(self):
+        with tempfile.TemporaryDirectory() as d:
+            server.load_token(d)
+            os.link(os.path.join(d, self.NAME), os.path.join(d, "copie"))
+            with self.assertRaises(PermissionError):
+                server.load_token(d)
+
+    def test_fichier_trop_gros_refuse(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, self.NAME), "w", encoding="ascii") as f:
+                f.write("a" * 4096)
+            with self.assertRaises(PermissionError):
+                server.load_token(d)
+
+    def test_repertoire_a_la_place_du_jeton_refuse(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, self.NAME))
+            with self.assertRaises(PermissionError):
+                server.load_token(d)
+
+
 if __name__ == "__main__":
     unittest.main()
