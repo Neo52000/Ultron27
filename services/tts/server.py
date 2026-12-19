@@ -10,6 +10,7 @@ import io
 import json
 import os
 import secrets
+import stat
 import threading
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,17 +38,55 @@ class PiperSynth:
         return buf.getvalue()
 
 
-def load_token(data_dir):
-    path = Path(data_dir) / "tts.token"
-    if path.exists():
-        return path.read_text(encoding="ascii").strip()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    token = secrets.token_hex(32)
-    path.write_text(token, encoding="ascii")
+TOKEN_NAME = "tts.token"
+TOKEN_MAX_BYTES = 128
+_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
+
+def _read_token(path):
+    """Lit le jeton sans suivre de lien et refuse tout fichier douteux."""
+    st = os.lstat(path)
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        raise PermissionError("Fichier de jeton refusé : pas un fichier régulier.")
+    if st.st_nlink != 1:
+        raise PermissionError("Fichier de jeton refusé : lien dur.")
+    if st.st_size > TOKEN_MAX_BYTES:
+        raise PermissionError("Fichier de jeton refusé : taille anormale.")
+    fd = os.open(path, os.O_RDONLY | _NOFOLLOW)
     try:
-        os.chmod(path, 0o600)
-    except OSError:
+        fst = os.fstat(fd)
+        if (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):
+            raise PermissionError("Fichier de jeton remplacé pendant la lecture.")
+        data = os.read(fd, TOKEN_MAX_BYTES + 1)
+    finally:
+        os.close(fd)
+    if len(data) > TOKEN_MAX_BYTES:
+        raise PermissionError("Fichier de jeton refusé : taille anormale.")
+    return data.decode("ascii").strip()
+
+
+def load_token(data_dir):
+    """Lit le jeton, ou le crée (64 caractères hexadécimaux) s'il n'existe pas.
+
+    Création atomique en 0600 (O_EXCL) sans suivre de lien symbolique : un lien
+    pendant posé dans le dossier ne peut pas rediriger l'écriture du secret.
+    """
+    path = os.path.join(os.fspath(data_dir), TOKEN_NAME)
+    try:
+        return _read_token(path)
+    except FileNotFoundError:
         pass
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    token = secrets.token_hex(32)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW
+    try:
+        fd = os.open(path, flags, 0o600)
+    except FileExistsError:
+        return _read_token(path)
+    try:
+        os.write(fd, token.encode("ascii"))
+    finally:
+        os.close(fd)
     return token
 
 
