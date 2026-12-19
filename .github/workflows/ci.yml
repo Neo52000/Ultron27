@@ -19,3 +19,16 @@ jobs:
       - run: npm test
       - run: rustup toolchain install stable --profile minimal --component rustfmt
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Tests services stt/tts (jeton local, liens symboliques)
+        run: |
+          (cd services/tts && python -m unittest test_server)
+          (cd services/stt && python -m unittest test_server)
+      - name: Semgrep path traversal (bloquant)
+        run: |
+          python -m pip install --disable-pip-version-check semgrep==1.190.0
+          semgrep --test --metrics=off --config .semgrep/path-traversal.yml .semgrep/tests/path-traversal.js
+          semgrep --test --metrics=off --config .semgrep/path-traversal.yml .semgrep/tests/path-traversal.py
+          semgrep scan --metrics=off --error --config .semgrep/path-traversal.yml intelligence/ scripts/ services/
