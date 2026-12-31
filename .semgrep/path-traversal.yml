@@ -1,0 +1,75 @@
+# Règles maison PATH TRAVERSAL SHIELD (CWE-22/23/36/59) — audit du 18/12/2026,
+# docs/AUDIT-PATH-TRAVERSAL-2026-12-18.md. Bloquantes en CI (ci.yml).
+# Une entrée externe (argument de ligne de commande, requête HTTP locale) ne doit
+# jamais atteindre un chemin de fichier sans passer par intelligence/safe-files.cjs
+# (rootPath, inspect, readBounded) côté Node.
+# Fixtures : .semgrep/tests/ — `semgrep --metrics=off --test .semgrep/`.
+rules:
+  - id: cli-input-to-filesystem-path
+    mode: taint
+    languages: [javascript]
+    severity: ERROR
+    paths:
+      exclude:
+        - 'tests/**'
+        - '*.test.cjs'
+    message: >-
+      Argument de ligne de commande utilisé dans un chemin de fichier (CWE-22). Passer par
+      rootPath() / inspect() / readBounded() de intelligence/safe-files.cjs.
+    metadata:
+      cwe: 'CWE-22: Improper Limitation of a Pathname to a Restricted Directory'
+      category: security
+    pattern-sources:
+      - pattern: process.argv
+    pattern-sanitizers:
+      - pattern: rootPath(...)
+      - pattern: inspect(...)
+      - pattern: readBounded(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $FS.readFileSync($P, ...)
+              - pattern: $FS.readFile($P, ...)
+              - pattern: $FS.writeFileSync($P, ...)
+              - pattern: $FS.writeFile($P, ...)
+              - pattern: $FS.openSync($P, ...)
+              - pattern: $FS.opendirSync($P, ...)
+              - pattern: $FS.readdirSync($P, ...)
+              - pattern: $FS.unlinkSync($P, ...)
+              - pattern: $FS.rmSync($P, ...)
+              - pattern: $FS.mkdirSync($P, ...)
+              - pattern: $FS.createReadStream($P, ...)
+              - pattern: $FS.createWriteStream($P, ...)
+              - pattern: path.join(..., $P, ...)
+              - pattern: path.resolve(..., $P, ...)
+          - focus-metavariable: $P
+
+  - id: http-request-to-filesystem-path
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    paths:
+      exclude:
+        - 'test_*.py'
+    message: >-
+      Donnée de requête HTTP utilisée dans un chemin de fichier (CWE-22). Les services
+      stt/tts n'ouvrent que des chemins fixés au démarrage.
+    metadata:
+      cwe: 'CWE-22: Improper Limitation of a Pathname to a Restricted Directory'
+      category: security
+    pattern-sources:
+      - pattern: self.path
+      - pattern: self.headers
+      - pattern: self.rfile.read(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($P, ...)
+              - pattern: os.open($P, ...)
+              - pattern: os.path.join(..., $P, ...)
+              - pattern: pathlib.Path($P, ...)
+              - pattern: Path($P, ...)
+              - pattern: os.remove($P, ...)
+              - pattern: os.listdir($P, ...)
+              - pattern: shutil.$F($P, ...)
+          - focus-metavariable: $P

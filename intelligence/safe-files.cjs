@@ -8,8 +8,10 @@ function rootPath(root){
 }
 function inspect(root,parts){
   let target=rootPath(root);
+  // Tous les segments sont validés avant le moindre accès disque (un parent absent ne court-circuite pas le contrôle).
+  if(!Array.isArray(parts))throw Error('Invalid path segment');
+  for(const part of parts)if(typeof part!=='string'||!part||part==='.'||part==='..'||/[/\\:\x00]/.test(part))throw Error('Invalid path segment');
   for(const [i,part] of parts.entries()){
-    if(typeof part!=='string'||!part||part==='.'||part==='..'||/[/\\:\x00]/.test(part))throw Error('Invalid path segment');
     target=path.join(target,part);
     let st;
     try{st=fs.lstatSync(target);}catch(e){if(e.code==='ENOENT')return null;throw e;}
