@@ -36,8 +36,7 @@ Installer Ollama séparément (https://ollama.com/), désactiver son mode cloud 
 
 ## Limites
 Tauri 2, interface HTML/CSS/JS, SQLite, Ollama en loopback. Mémoire manuelle, non chiffrée, une seule sauvegarde. Aucun accès aux comptes externes, shell, automatisation ou fournisseur payant. Les messages restaurés sont utilisés dans les requêtes suivantes. La suppression SQL ne garantit pas l'effacement physique. Ne pas conserver de secrets. OpenJarvis, OpenUltron et TechEnClair ne sont pas intégrés : audit et licences à vérifier.
-Cette version est une adaptation de l'archive V0.2.1 : icônes réduites et procédure d'import privé initial omise car devenue obsolète. Aucun test Windows, Rust ou Ollama réel n'est validé. Les lockfiles doivent être générés et les dépendances auditées avant release. Pas de licence commerciale décidée.
+Cette version est une adaptation de l'archive V0.2.1 : icônes réduites et procédure d'import privé initial omise car devenue obsolète. Le pilote PC a été testé sur Windows Server. La compilation Tauri et l’exécution d’Ollama restent à valider. Les lockfiles doivent être générés et les dépendances auditées avant release. Pas de licence commerciale décidée.
 
 ## Suite prévue
-Intégration Claude Code/Codex et dialogue vocal : non implémentés. Aucune API payante ou exécution de commande arbitraire ajoutée.
-Cette version est une adaptation de l'archive V0.2.1 : icônes réduites et procédure d'import privé initial omise car devenue obsolète. Le pilote PC a été testé sur Windows Server. La compilation Tauri et l’exécution d’Ollama restent à valider. Les lockfiles doivent être générés et les dépendances auditées avant release. Pas de licence commerciale décidée.
+Intégration Claude Code/Codex : non implémentée. Aucune API payante ou exécution de commande arbitraire ajoutée.
