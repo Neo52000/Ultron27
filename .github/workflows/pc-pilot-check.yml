@@ -1,0 +1,81 @@
+name: PC Intelligence - Windows smoke test
+on:
+  push:
+    branches: [feat/intelligence-core-pilot]
+    paths:
+      - '.github/workflows/pc-pilot-check.yml'
+      - 'intelligence/pc-*.ps1'
+      - 'intelligence/pc-*.psm1'
+      - 'tests/pc-*.ps1'
+      - 'intelligence/pc-*.cjs'
+      - 'app/pc-*.js'
+      - 'scripts/pc-*.cjs'
+      - 'scripts/pc-package.py'
+      - 'Diagnostic.cmd'
+      - 'docs/PC-PORTABLE.md'
+      - 'app/index.html'
+      - 'app/style.css'
+      - 'tests/pc-*.test.cjs'
+permissions:
+  contents: read
+jobs:
+  public-windows-check:
+    if: github.repository == 'Neo52000/Ultron27' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Parse PowerShell scripts without execution
+        shell: powershell
+        run: |
+          foreach ($script in Get-ChildItem .\intelligence\pc-*.ps1) {
+            $errors = $null
+            $tokens = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw 'Syntax error in PC PowerShell script' }
+          }
+      - name: Test reversible profiles with synthetic readings in this disposable shell
+        shell: powershell
+        run: .\tests\pc-trial.ps1
+      - name: Test Core and PC Intelligence on synthetic fixtures
+        shell: powershell
+        run: |
+          $files = @(Get-ChildItem -File .\tests\*.test.cjs | ForEach-Object { $_.FullName })
+          if ($files.Count -lt 10) { throw 'Incomplete test suite' }
+          node --test @files
+      - name: Check portable Core installation and removal in a temporary directory
+        run: node scripts/recette-intelligence.cjs
+      - name: Read-only collection on the disposable runner (aggregate costs only)
+        run: node scripts/pc-check-windows.cjs --collect-local
+      - name: Validate the PowerShell-only portable path without saving data
+        shell: powershell
+        run: .\intelligence\pc-portable.ps1 -CheckOnly
+      - name: Validate the extracted release candidate
+        shell: powershell
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'portable-ci'
+          $null = New-Item -ItemType Directory -Path $dest
+          python scripts/pc-package.py --output $dest
+          if ($LASTEXITCODE -ne 0) { throw 'Package verification failed' }
+          $zip = Get-ChildItem -File "$dest\ULTRON27-PC-*.zip"
+          $unpacked = Join-Path $dest 'Pilot PC'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $unpacked
+          $page = Join-Path $unpacked 'Tableau-de-bord.html'
+          if ((Get-FileHash $page).Hash -ne (Get-FileHash "$dest\Tableau-de-bord.html").Hash) { throw 'Unexpected dashboard' }
+          & "$unpacked\intelligence\pc-portable.ps1" -CheckOnly
+          $module = Import-Module "$unpacked\intelligence\pc-trial.psm1" -PassThru
+          $env:CARGO_BUILD_JOBS = '4'
+          $null = Start-UltronTrial -Profil Dev
+          if ($env:CARGO_BUILD_JOBS -cne '4') { throw 'Preview changed an environment setting' }
+          try {
+            $null = Start-UltronTrial -Profil Dev -Confirmer 'LIMITER-DEV'
+            if ($env:CARGO_BUILD_JOBS -cne '1') { throw 'Trial not active' }
+            $result = Stop-UltronTrial
+            if ($result -notmatch 'refusee' -or $env:CARGO_BUILD_JOBS -cne '4') { throw 'Invalid trial rollback' }
+          } finally { Remove-Module $module }
+      - name: Compare one and four local Cargo workers on generated crates
+        shell: powershell
+        run: .\tests\pc-cargo-bench.ps1

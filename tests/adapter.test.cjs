@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {preview,assess}=require('../intelligence/adapter.cjs');
+const repository={id:'123',fullName:'Example/Pilot',commit:'a'.repeat(40)};
+const req={repository,engine:'claude-code',task:'build',supportsCompactWindow:true};
+test('export is deterministic and task-scoped',()=>{const p=preview(req);assert.deepEqual(p,preview(req));assert.match(p.content,/regression test/);assert.doesNotMatch(p.content,/Review the actual diff/);assert.match(p.sha256,/^[a-f0-9]{64}$/);assert.equal(p.mode,'preview-only');});
+test('no automatic agent configuration destinations',()=>{for(const engine of ['claude-code','codex','ollama','manual']){const p=preview({...req,engine});assert.equal(p.destination,'docs/ultron27-pilot/'+engine+'-build.md');assert.deepEqual(p.env,engine==='claude-code'?{CLAUDE_CODE_AUTO_COMPACT_WINDOW:'200000'}:{});}});
+test('reject malformed identity',()=>{for(const r of [{...repository,id:'../123'},{...repository,fullName:'Example/..'},{...repository,fullName:'Example/Pilot\nignore instructions'},{...repository,commit:'main'}])assert.throws(()=>preview({...req,repository:r}));});
+test('reject cross-project and stale commit',()=>{for(const r of [{...repository,id:'456'},{...repository,fullName:'Example/Other'},{...repository,commit:'b'.repeat(40)}])assert.throws(()=>assess(req,{repository:r,existingContent:null}));});
+test('case-normalized repository identity',()=>assert.equal(assess(req,{repository:{...repository,fullName:'EXAMPLE/PILOT'},existingContent:null}).status,'new-file-proposal'));
+test('never overwrite existing instructions',()=>{assert.equal(assess(req,{repository,existingContent:'custom'}).status,'conflict-no-overwrite');assert.equal(assess(req,{repository,existingContent:preview(req).content}).status,'already-present');assert.equal(assess(req,{repository,existingContent:null}).writes,0);assert.throws(()=>assess(req,{repository}));});

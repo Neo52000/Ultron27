@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {plan,learningCandidate,compare}=require('../intelligence/core.cjs');
+const base={project:'pilot',engine:'claude-code',task:'build'};
+test('Claude compaction only if supported',()=>{assert.deepEqual(plan(base).env,{});assert.deepEqual(plan({...base,supportsCompactWindow:true}).env,{CLAUDE_CODE_AUTO_COMPACT_WINDOW:'200000'});});
+test('Codex does not inherit Claude variables',()=>assert.deepEqual(plan({...base,engine:'codex',supportsCompactWindow:true}).env,{}));
+test('no automatic actions',()=>assert.ok(Object.values(plan(base).permissions).every(v=>v===false)));
+test('minimal skills',()=>assert.deepEqual(plan(base).skills,['tdd','verification']));
+test('untrusted project ID rejected',()=>{for(const project of ['', '../other','GLOBAL/other',null])assert.throws(()=>plan({...base,project}));});
+test('unknown engine and prototype task denied',()=>{assert.throws(()=>plan({...base,engine:'unknown'}));assert.throws(()=>plan({...base,task:'toString'}));});
+test('learning is scoped and pending',()=>{const p=learningCandidate({project:'pilot',pattern:'verify-build',successes:5,failures:1});assert.equal(p.scope,'project');assert.equal(p.status,'pending-review');assert.equal(p.confidence,0.75);});
+test('arbitrary text and invalid observations rejected',()=>{assert.throws(()=>learningCandidate({project:'pilot',pattern:'raw prompt',successes:1,failures:0}));assert.throws(()=>learningCandidate({project:'pilot',pattern:'verify-build',successes:-1,failures:0}));});
+const a={fixture:'f1',engine:'codex',model:'test',version:'1',tokens:1000,elapsedMs:1000,quality:90,securityFailures:0,costCents:0};
+test('synthetic matched measurement',()=>{const r=compare(a,{...a,tokens:800});assert.equal(r.tokenSaving,20);assert.equal(r.eligibleForReview,true);});
+test('quality or security regression blocks',()=>{for(const b of [{...a,tokens:800,quality:89},{...a,tokens:800,securityFailures:1}])assert.equal(compare(a,b).eligibleForReview,false);});
+test('missing metrics, different model and cost blocked',()=>{for(const b of [{...a,costCents:1},{...a,model:'other'},{...a,tokens:undefined}])assert.throws(()=>compare(a,b));});
+test('checkpoint fields retained',()=>assert.deepEqual(plan(base).checkpointFields,['objective','constraints','decisions','branch','files','tests','blockers','nextAction']));
