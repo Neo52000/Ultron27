@@ -6,6 +6,7 @@ let projects = [],
   messages = [],
   busy = false,
   ready = false;
+let voiceSession = null, player = null, speechPending = false, speechEpoch = 0;
 const notice = (t) => {
   $('notice').textContent = t;
 };
@@ -27,6 +28,7 @@ function el(tag, text) {
   return e;
 }
 function navigate(id) {
+  if (id !== "chat") { voiceSession?.cancel(); stopPlayback(); }
   document.querySelectorAll('.view').forEach((e) => (e.hidden = e.id !== id));
   document.querySelectorAll('nav button').forEach((e) => {
     e.classList.toggle('active', e.dataset.view === id);
@@ -114,7 +116,13 @@ function renderMessages() {
   $('messages').scrollTop = $('messages').scrollHeight;
 }
 function sendState() {
-  $('send').disabled = !invoke || busy || !$('model').value;
+  const listening = !!voiceSession?.active();
+  const talking = speechPending || !!player;
+  $('send').disabled = !invoke || busy || listening || talking || !$('model').value;
+  $('ptt').disabled = !invoke || busy || talking;
+  $('wake').disabled = !invoke || busy || talking || listening;
+  $('voice-cancel').disabled = !listening || voiceSession.state() === 'cancelled';
+  $('speak').disabled = !invoke || busy || listening;
   $('clear').disabled = busy;
   $('refresh').disabled = !invoke || busy;
   $('model').disabled = busy || !invoke;
@@ -180,7 +188,7 @@ $('clear').onclick = () => {
 };
 $('chat-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (busy || !invoke) return;
+  if (busy || !invoke || voiceSession?.active() || speechPending || player) return;
   let userMsg = null,
     assistant = null,
     prompt = '';
@@ -252,6 +260,8 @@ async function loadPermissions() {
           }
         }
         await invoke('set_permission', { id: p.id, granted: cb.checked, confirmed });
+        if (!cb.checked && p.id === 'voice_listen') voiceSession?.cancel();
+        if (!cb.checked && p.id === 'voice_speak') stopPlayback();
         notice('Permission mise à jour.');
         await loadAudit();
       } catch (e) {
@@ -371,131 +381,123 @@ $('briefing-btn').onclick = async () => {
     notice(String(e));
   }
 };
-let player = null;
 function stopPlayback() {
-  if (!player) return;
-  player.audio.pause();
-  URL.revokeObjectURL(player.url);
-  player = null;
-  setOrb('idle');
+  const wasActive = !!player || speechPending;
+  speechEpoch++;
+  if (player) {
+    const old = player;
+    player = null;
+    old.audio.onended = old.audio.onerror = null;
+    old.audio.pause();
+    URL.revokeObjectURL(old.url);
+  }
+  if (wasActive && !busy && !voiceSession?.active()) setOrb('idle');
+  if (wasActive) sendState();
 }
 async function speakLast() {
-  if (!invoke) return;
-  if (player) {
+  if (!invoke || busy || voiceSession?.active()) return;
+  if (player || speechPending) {
     stopPlayback();
     notice('Lecture arrêtée.');
     return;
   }
   const last = [...messages].reverse().find((m) => m.role === 'assistant' && m.content);
-  if (!last) {
-    notice('Aucune réponse à lire.');
-    return;
-  }
+  if (!last) { notice('Aucune réponse à lire.'); return; }
+  const epoch = ++speechEpoch;
+  speechPending = true;
+  sendState();
   try {
     const perms = await invoke('list_permissions');
-    const p = perms.find((x) => x.id === 'voice_speak');
-    if (!p || !p.granted) {
-      notice(
-        'Lecture vocale non autorisée. Active « Lire les réponses à voix haute » dans Sécurité et coûts.',
-      );
+    if (epoch !== speechEpoch) return;
+    if (!perms.some((p) => p.id === 'voice_speak' && p.granted)) {
+      notice('Lecture vocale non autorisée. Active « Lire les réponses à voix haute » dans Sécurité et coûts.');
       return;
     }
-    notice('Synthèse vocale locale en cours…');
+    notice('Synthèse vocale locale en cours… Clique encore pour annuler.');
     setOrb('thinking');
     const bytes = await invoke('speak', { text: last.content.slice(0, 2000) });
+    if (epoch !== speechEpoch) return;
+    const after = await invoke('list_permissions');
+    if (epoch !== speechEpoch) return;
+    if (!after.some((p) => p.id === 'voice_speak' && p.granted)) throw Error('Permission de lecture révoquée.');
     const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/wav' }));
-    const audio = new Audio(url);
-    player = { audio, url };
-    audio.onended = () => stopPlayback();
-    audio.onerror = () => {
-      stopPlayback();
-      notice('Lecture audio impossible.');
-    };
-    setOrb('speaking');
-    await audio.play();
-    notice('Lecture en cours. Clique encore pour arrêter.');
-  } catch (e) {
-    stopPlayback();
-    setOrb('error');
-    notice(String(e));
-  }
-}
-$('speak').disabled = !invoke;
-$('speak').onclick = speakLast;
-let rec = null;
-async function startRecording() {
-  if (!invoke || busy || rec) return;
-  try {
-    const perms = await invoke('list_permissions');
-    const mic = perms.find((p) => p.id === 'voice_listen');
-    if (!mic || !mic.granted) {
-      notice('Micro non autorisé. Active « Écouter le micro » dans Sécurité et coûts.');
-      return;
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const chunks = [];
-    const recorder = new MediaRecorder(stream);
-    recorder.ondataavailable = (e) => chunks.push(e.data);
-    const timer = setTimeout(() => stopRecording(), 30000);
-    rec = { stream, recorder, chunks, timer };
-    recorder.start();
-    setOrb('listening');
-    notice('Écoute en cours… relâche pour transcrire.');
-  } catch (e) {
-    rec = null;
-    setOrb('error');
-    notice('Micro indisponible : ' + String(e));
-  }
-}
-async function stopRecording() {
-  if (!rec) return;
-  const { stream, recorder, chunks, timer } = rec;
-  rec = null;
-  clearTimeout(timer);
-  recorder.onstop = async () => {
-    stream.getTracks().forEach((t) => t.stop());
     try {
-      setOrb('thinking');
-      const buf = await new Blob(chunks).arrayBuffer();
-      const ctx = new AudioContext();
-      const decoded = await ctx.decodeAudioData(buf);
-      ctx.close();
-      const off = new OfflineAudioContext(
-        1,
-        Math.max(1, Math.ceil(decoded.duration * 16000)),
-        16000,
-      );
-      const src = off.createBufferSource();
-      src.buffer = decoded;
-      src.connect(off.destination);
-      src.start();
-      const rendered = await off.startRendering();
-      const wav = C.encodeWav(rendered.getChannelData(0), 16000);
-      const text = await invoke('transcribe', { wav: Array.from(wav) });
-      $('prompt').value = ($('prompt').value + ' ' + text).trim();
-      setOrb('idle');
-      notice('Transcription prête : relis puis envoie.');
-    } catch (e) {
-      setOrb('error');
-      notice(String(e));
+      const audio = new Audio(url);
+      player = { audio, url };
+      audio.onended = () => { if (epoch === speechEpoch) stopPlayback(); };
+      audio.onerror = () => {
+        if (epoch !== speechEpoch) return;
+        stopPlayback();
+        notice('Lecture audio impossible.');
+      };
+      setOrb('speaking');
+      await audio.play();
+      if (epoch === speechEpoch) notice('Lecture en cours. Clique encore pour arrêter.');
+    } catch (error) {
+      if (!player) URL.revokeObjectURL(url);
+      throw error;
     }
-  };
-  recorder.stop();
+  } catch (error) {
+    if (epoch === speechEpoch) { stopPlayback(); setOrb('error'); notice(String(error)); }
+  } finally {
+    speechPending = false;
+    sendState();
+  }
 }
+$('speak').onclick = speakLast;
+voiceSession = window.UltronVoice.createSession({
+  allowed: async () => {
+    const permissions = await invoke('list_permissions');
+    return permissions.some((p) => p.id === 'voice_listen' && p.granted);
+  },
+  capture: (options) => window.UltronVoice.captureWav(options, {
+    mediaDevices: navigator.mediaDevices, Recorder: MediaRecorder,
+    AudioCtx: AudioContext, OfflineCtx: OfflineAudioContext, encodeWav: C.encodeWav,
+  }),
+  transcribe: (wav) => invoke('transcribe', { wav: Array.from(wav) }),
+  draft: (text) => {
+    const combined = C.validatePrompt(($('prompt').value + ' ' + text).trim());
+    $('prompt').value = combined;
+  },
+  status: (phase, message) => {
+    if (message) $('voice-status').textContent = message;
+    if (phase === 'recording') setOrb('listening');
+    else if (phase === 'transcribing') setOrb('thinking');
+    else if (phase === 'error') setOrb('error');
+    else if (phase !== 'idle') setOrb('idle');
+    sendState();
+  },
+});
 const ptt = $('ptt');
-ptt.disabled = !invoke;
-ptt.addEventListener('pointerdown', startRecording);
-ptt.addEventListener('pointerup', stopRecording);
-ptt.addEventListener('pointerleave', stopRecording);
-ptt.addEventListener('keydown', (e) => {
-  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
-    e.preventDefault();
-    startRecording();
+function startVoice(mode) {
+  if (!invoke || busy || speechPending || player || document.hidden || $('chat').hidden) return;
+  voiceSession.start(mode);
+}
+ptt.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  try { ptt.setPointerCapture(event.pointerId); } catch { /* release is also handled on window */ }
+  startVoice('ptt');
+});
+window.addEventListener('pointerup', (event) => { if (event.isPrimary && event.button === 0) voiceSession.release(); });
+ptt.addEventListener('pointercancel', () => voiceSession.cancel());
+ptt.addEventListener('lostpointercapture', () => voiceSession.release());
+ptt.addEventListener('keydown', (event) => {
+  if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+    event.preventDefault();
+    startVoice('ptt');
   }
 });
-ptt.addEventListener('keyup', (e) => {
-  if (e.key === ' ' || e.key === 'Enter') stopRecording();
+window.addEventListener('keyup', (event) => {
+  if (event.key === ' ' || event.key === 'Enter') voiceSession.release();
 });
+$('wake').onclick = () => startVoice('wake');
+$('voice-cancel').onclick = () => voiceSession.cancel();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { voiceSession.cancel(); stopPlayback(); }
+});
+window.addEventListener('pagehide', () => { voiceSession.cancel(); stopPlayback(); });
+window.addEventListener('blur', () => voiceSession.cancel());
+sendState();
 (async () => {
   $('runtime').textContent = invoke ? 'APPLICATION NATIVE' : 'APERÇU NAVIGATEUR';
   try {
