@@ -1,0 +1,2 @@
+# Preserve byte-identical diagnostic kit and SHA256 manifest on Windows.
+src-tauri/pc-intelligence/** -text
